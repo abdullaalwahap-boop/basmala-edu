@@ -1,0 +1,28 @@
+# Render Blueprint, FREE demo version: no disk. Data is lost when the service sleeps or redeploys.
+# The paid version with a persistent disk is in render.paid.yaml.example.
+services:
+  - type: web
+    name: smart-edu
+    runtime: docker
+    plan: free
+    numInstances: 1
+    healthCheckPath: /api/auth/config
+    envVars:
+      - key: DATABASE_PATH
+        value: /data/smart_edu.db
+      - key: DATA_IS_PERSISTENT
+        value: "0"
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: AI_PROVIDER
+        value: gemini
+      - key: OWNER_EMAIL
+        sync: false
+      - key: OWNER_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CONTACT_EMAIL
+        sync: false

@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-server
+dev-dist
+data
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+.git
+.aistudio
+coverage
+*.log

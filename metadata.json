@@ -1,0 +1,6 @@
+{
+  "name": "Smart Edu",
+  "description": "Smart Edu is a complete bilingual educational platform with connected study plans, materials, quizzes, quests, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

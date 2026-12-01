@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+dist-server/
+dev-dist/
+coverage/
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+*.log
+.env*
+!.env.example
+.aistudio/
+.github/
