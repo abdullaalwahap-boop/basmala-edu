@@ -8,7 +8,8 @@ import http from 'http';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { initializeDatabase, getPublicBranding, seedOwnerAccountFromEnv } from './server/db.ts';
+import { initializeDatabase, getPublicBranding, seedOwnerAccountFromEnv, db } from './server/db.ts';
+import { USING_TURSO } from './server/sqlite.ts';
 import { purgeExpiredSessions, hashPassword } from './server/auth.ts';
 import { authRouter } from './server/authRoutes.ts';
 import { studyPlanRouter } from './server/studyPlanRoutes.ts';
@@ -30,7 +31,20 @@ import { HttpError, classifyClientBodyError, requestContextMiddleware, structure
 import type { RequestWithContext } from './server/http.ts';
 import { getActiveAiProvider, isAiConfigured, AINotConfiguredError, AIQuotaExceededError, AIUpstreamError, sendAiRouteError, logAiKeyShape } from './server/aiProvider.ts';
 
-initializeDatabase();
+const IS_VERCEL = !!process.env.VERCEL;
+// Hosted on Vercel with Turso: skip the heavy schema setup when this schema version is already in the cloud database.
+const SCHEMA_VERSION = 1;
+let schemaReady = false;
+if (USING_TURSO) {
+  try {
+    const row = db.pragma('user_version') as Array<{ user_version?: number }>;
+    schemaReady = Number(row?.[0]?.user_version || 0) >= SCHEMA_VERSION;
+  } catch { schemaReady = false; }
+}
+if (!schemaReady) {
+  initializeDatabase();
+  if (USING_TURSO) { try { db.pragma(`user_version = ${SCHEMA_VERSION}`); } catch { /* ignore */ } }
+}
 seedOwnerAccountFromEnv(hashPassword);
 if (!isAiConfigured()) {
   console.warn(`[ai] AI is OFF: AI_PROVIDER=${getActiveAiProvider()} has no valid key. Add GEMINI_API_KEY to the server environment (.env) and restart.`);
@@ -39,6 +53,15 @@ logAiKeyShape();
 purgeExpiredSessions();
 
 const app = express();
+// Turso embedded replica: pull other instances' changes at most every 3 seconds.
+let lastDbSync = Date.now();
+app.use((_req, _res, next) => {
+  if (USING_TURSO && Date.now() - lastDbSync > 3000) {
+    lastDbSync = Date.now();
+    try { db.sync(); } catch (e) { console.warn('[db] sync failed:', e instanceof Error ? e.message : e); }
+  }
+  next();
+});
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 
@@ -409,6 +432,7 @@ async function startServer() {
     });
   }
 
+  if (IS_VERCEL) return; // serverless: no WebSocket hub, no backup timer, no listening port
   initRealtimeWs(server);
   startBackupScheduler();
 
@@ -418,3 +442,5 @@ async function startServer() {
 }
 
 startServer();
+
+export default app;

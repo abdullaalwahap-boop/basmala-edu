@@ -14,7 +14,8 @@
     "test:unit": "tsx --test tests/unit.test.ts",
     "test:e2e": "tsx --test tests/e2e.test.ts",
     "test": "tsx --test tests/*.test.ts",
-    "check-ai": "node scripts/check-ai.mjs"
+    "check-ai": "node scripts/check-ai.mjs",
+    "build:vercel": "vite build && node scripts/build-api.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",
@@ -30,6 +31,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
+    "libsql": "^0.5.29",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "multer": "^2.5.0",

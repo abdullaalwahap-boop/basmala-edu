@@ -63,7 +63,7 @@ export function getBackupStatus() {
 }
 
 export function startBackupScheduler(): void {
-  if (process.env.BACKUPS_DISABLED === '1' || process.env.NODE_ENV === 'test') return;
+  if (process.env.VERCEL || process.env.BACKUPS_DISABLED === '1' || process.env.NODE_ENV === 'test') return;
   const DAY = 24 * 3600 * 1000;
   const tick = () => {
     const last = listBackups()[0];

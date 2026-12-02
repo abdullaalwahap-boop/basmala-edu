@@ -1,7 +1,25 @@
 // Thin wrapper over Node's built-in node:sqlite (Node 22.13+ / 24). No native compile step.
 // Exposes the small API surface the app uses: prepare().get/all/run, exec, pragma, transaction, backup, close.
-import { DatabaseSync } from 'node:sqlite';
 import fs from 'fs';
+import { createRequire } from 'node:module';
+
+// Hosted mode (Vercel): set TURSO_DATABASE_URL (+ TURSO_AUTH_TOKEN). The app then uses an embedded libSQL replica in /tmp
+// that syncs with the Turso cloud database, so data survives restarts and redeploys. Without it, local node:sqlite is used.
+// FORCE_LIBSQL=1 uses libSQL on a plain local file (for testing the libSQL path without a cloud database).
+export const USING_TURSO = !!process.env.TURSO_DATABASE_URL;
+const USE_LIBSQL = USING_TURSO || process.env.FORCE_LIBSQL === '1';
+function openRaw(file: string): any {
+  const req = createRequire(import.meta.url);
+  if (!USE_LIBSQL) { const { DatabaseSync } = req('node:sqlite'); return new DatabaseSync(file); }
+  const Libsql = req('libsql');
+  if (USING_TURSO) {
+    const local = process.env.VERCEL ? '/tmp/smart_edu_replica.db' : file;
+    const d = new Libsql(local, { syncUrl: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN || '' });
+    d.sync();
+    return d;
+  }
+  return new Libsql(file);
+}
 
 function normalize(args: unknown[]): unknown[] {
   if (args.length === 1 && Array.isArray(args[0])) return args[0] as unknown[];
@@ -18,10 +36,10 @@ class Statement {
 }
 
 export class Database {
-  private raw: DatabaseSync;
+  private raw: any;
   private txDepth = 0;
   constructor(file: string) {
-    this.raw = new DatabaseSync(file);
+    this.raw = openRaw(file);
   }
   prepare(sql: string): Statement { return new Statement(this.raw.prepare(sql)); }
   exec(sql: string): void { this.raw.exec(sql); }
@@ -58,6 +76,8 @@ export class Database {
     this.raw.exec(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
     fs.renameSync(tmp, target); // replaces an older backup from the same minute
   }
+  /** Pull the latest changes from the Turso cloud database (no-op without Turso). */
+  sync(): void { if (USING_TURSO && typeof this.raw.sync === 'function') this.raw.sync(); }
   close(): void { this.raw.close(); }
 }
 

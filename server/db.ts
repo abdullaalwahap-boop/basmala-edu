@@ -30,13 +30,9 @@ if (!fs.existsSync(uploadsDir)) {
 
 export const db = new Database(dbPath);
 
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-db.pragma('busy_timeout = 8000');
-db.pragma('synchronous = NORMAL');
-db.pragma('cache_size = -16000');
-db.pragma('temp_store = MEMORY');
-db.pragma('mmap_size = 67108864');
+for (const pr of ['journal_mode = WAL','foreign_keys = ON','busy_timeout = 8000','synchronous = NORMAL','cache_size = -16000','temp_store = MEMORY','mmap_size = 67108864']) {
+  try { db.pragma(pr); } catch (e) { console.warn('[db] pragma skipped:', pr); }
+}
 
 export function initializeDatabase(): void {
   db.exec(`
