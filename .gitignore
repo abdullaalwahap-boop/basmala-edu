@@ -14,4 +14,3 @@ data/
 !.env.example
 .aistudio/
 .github/
-api/index.js
