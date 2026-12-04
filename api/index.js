@@ -150432,7 +150432,7 @@ function isOwnerEmail(email) {
 }
 function effectiveRole(email, dbRole) {
   if (isOwnerEmail(email)) return "admin";
-  return dbRole === "admin" ? "student" : dbRole;
+  return dbRole;
 }
 function ensureOwnerAdminRole() {
   const ownerEmail = getOwnerEmail();
@@ -150441,7 +150441,6 @@ function ensureOwnerAdminRole() {
     db.prepare("UPDATE users SET role = 'student' WHERE role = 'admin'").run();
     return;
   }
-  db.prepare("UPDATE users SET role = 'student' WHERE role = 'admin' AND LOWER(email) <> LOWER(?)").run(ownerEmail);
   db.prepare(
     "UPDATE users SET role = 'admin', email_verified = 1, is_active = 1 WHERE LOWER(email) = LOWER(?)"
   ).run(ownerEmail);

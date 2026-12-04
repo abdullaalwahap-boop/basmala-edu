@@ -1949,10 +1949,13 @@ export function isOwnerEmail(email: string | undefined | null): boolean {
   return Boolean(owner) && String(email || '').trim().toLowerCase() === owner;
 }
 
-// Role used for every permission check: only the owner can be 'admin'.
+// Role used for every permission check. The OWNER_EMAIL account is always 'admin'.
+// Other accounts keep the role stored in the database: the owner decided (Dec 4, 2026)
+// to allow additional admin accounts granted directly in the database. The dashboard
+// still cannot grant admin to anyone else, so new admins come only from the owner.
 export function effectiveRole(email: string | undefined | null, dbRole: string): string {
   if (isOwnerEmail(email)) return 'admin';
-  return dbRole === 'admin' ? 'student' : dbRole;
+  return dbRole;
 }
 
 export function ensureOwnerAdminRole(): void {
@@ -1962,8 +1965,8 @@ export function ensureOwnerAdminRole(): void {
     db.prepare("UPDATE users SET role = 'student' WHERE role = 'admin'").run();
     return;
   }
-  // Remove owner rights from every other account (for example one created by an earlier first-signup rule)
-  db.prepare("UPDATE users SET role = 'student' WHERE role = 'admin' AND LOWER(email) <> LOWER(?)").run(ownerEmail);
+  // Keep the owner as admin. Other accounts keep their stored role: additional admins
+  // granted directly in the database are allowed (owner's decision, Dec 4, 2026).
   db.prepare(
     "UPDATE users SET role = 'admin', email_verified = 1, is_active = 1 WHERE LOWER(email) = LOWER(?)"
   ).run(ownerEmail);
