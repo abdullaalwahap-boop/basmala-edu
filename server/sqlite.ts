@@ -13,10 +13,10 @@ function openRaw(file: string): any {
   if (!USE_LIBSQL) { const { DatabaseSync } = req('node:sqlite'); return new DatabaseSync(file); }
   const Libsql = req('libsql');
   if (USING_TURSO) {
-    const local = process.env.VERCEL ? '/tmp/smart_edu_replica.db' : file;
-    const d = new Libsql(local, { syncUrl: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN || '' });
-    d.sync();
-    return d;
+    // Connect to the Turso cloud database directly. An embedded replica + sync
+    // loses transaction state between calls (BEGIN/COMMIT over hrana), which
+    // crashed schema seeding on cold boot; the remote client keeps it.
+    return new Libsql(process.env.TURSO_DATABASE_URL, { authToken: process.env.TURSO_AUTH_TOKEN || '' });
   }
   return new Libsql(file);
 }
@@ -48,6 +48,16 @@ export class Database {
     return rows;
   }
   transaction<A extends unknown[], R>(fn: (...args: A) => R): ((...args: A) => R) & { immediate: (...args: A) => R; deferred: (...args: A) => R } {
+    // Remote libSQL (Turso over HTTP) cannot hold an interactive transaction across
+    // separate requests (BEGIN state is lost, COMMIT fails). Run the body directly;
+    // statements autocommit individually. Local node:sqlite keeps real transactions.
+    if (USE_LIBSQL) {
+      const run = (...args: A): R => fn(...args);
+      const wrapped: any = run;
+      wrapped.immediate = run;
+      wrapped.deferred = run;
+      return wrapped;
+    }
     const run = (...args: A): R => {
       const outer = this.txDepth === 0;
       const sp = `sp_${this.txDepth}`;

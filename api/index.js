@@ -146333,10 +146333,7 @@ function openRaw(file) {
   }
   const Libsql = req("libsql");
   if (USING_TURSO) {
-    const local = process.env.VERCEL ? "/tmp/smart_edu_replica.db" : file;
-    const d2 = new Libsql(local, { syncUrl: process.env.TURSO_DATABASE_URL, authToken: process.env.TURSO_AUTH_TOKEN || "" });
-    d2.sync();
-    return d2;
+    return new Libsql(process.env.TURSO_DATABASE_URL, { authToken: process.env.TURSO_AUTH_TOKEN || "" });
   }
   return new Libsql(file);
 }
@@ -146374,6 +146371,13 @@ var Database = class {
     return rows;
   }
   transaction(fn2) {
+    if (USE_LIBSQL) {
+      const run2 = (...args) => fn2(...args);
+      const wrapped2 = run2;
+      wrapped2.immediate = run2;
+      wrapped2.deferred = run2;
+      return wrapped2;
+    }
     const run = (...args) => {
       const outer = this.txDepth === 0;
       const sp = `sp_${this.txDepth}`;
