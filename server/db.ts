@@ -1,6 +1,7 @@
 import Database from './sqlite.ts';
 import { ATS_SCHOOL_TYPES } from './data/atsSchoolTypes.ts';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 
 function resolveDatabasePath(): string {
@@ -13,6 +14,11 @@ function resolveDatabasePath(): string {
     if (!rawOverride.includes('://')) {
       return path.isAbsolute(rawOverride) ? rawOverride : path.resolve(process.cwd(), rawOverride);
     }
+  }
+  if (process.env.VERCEL) {
+    // Vercel's /var/task is read-only; the only writable path is the temp dir.
+    // Ephemeral per instance - Turso (TURSO_DATABASE_URL) is what persists data.
+    return path.join(os.tmpdir(), 'smart_edu_data', 'smart_edu.db');
   }
   return path.resolve(process.cwd(), 'data', 'smart_edu.db');
 }

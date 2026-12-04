@@ -43,7 +43,7 @@ var require_main = __commonJS({
   "node_modules/dotenv/lib/main.js"(exports, module) {
     var fs14 = __require("fs");
     var path10 = __require("path");
-    var os4 = __require("os");
+    var os5 = __require("os");
     var crypto15 = __require("crypto");
     var TIPS = [
       "\u25C8 encrypted .env [www.dotenvx.com]",
@@ -189,7 +189,7 @@ var require_main = __commonJS({
       return null;
     }
     function _resolveHome(envPath) {
-      return envPath[0] === "~" ? path10.join(os4.homedir(), envPath.slice(1)) : envPath;
+      return envPath[0] === "~" ? path10.join(os5.homedir(), envPath.slice(1)) : envPath;
     }
     function _configVault(options) {
       const debug = parseBoolean(process.env.DOTENV_CONFIG_DEBUG || options && options.debug);
@@ -38264,7 +38264,7 @@ var require_make_middleware = __commonJS({
 var require_disk = __commonJS({
   "node_modules/multer/storage/disk.js"(exports, module) {
     var fs14 = __require("fs");
-    var os4 = __require("os");
+    var os5 = __require("os");
     var path10 = __require("path");
     var crypto15 = __require("crypto");
     var pipeline4 = __require("stream").pipeline;
@@ -38283,7 +38283,7 @@ var require_disk = __commonJS({
       });
     }
     function getDestination(req, file, cb) {
-      cb(null, os4.tmpdir());
+      cb(null, os5.tmpdir());
     }
     function DiskStorage(opts) {
       opts = opts || {};
@@ -50742,7 +50742,7 @@ var require_util2 = __commonJS({
     exports.isValidFile = isValidFile;
     exports.getWellKnownCertificateConfigFileLocation = getWellKnownCertificateConfigFileLocation;
     var fs14 = __require("fs");
-    var os4 = __require("os");
+    var os5 = __require("os");
     var path10 = __require("path");
     var WELL_KNOWN_CERTIFICATE_CONFIG_FILE = "certificate_config.json";
     var CLOUDSDK_CONFIG_DIRECTORY = "gcloud";
@@ -50840,7 +50840,7 @@ var require_util2 = __commonJS({
       return path10.join(configDir, WELL_KNOWN_CERTIFICATE_CONFIG_FILE);
     }
     function _isWindows() {
-      return os4.platform().startsWith("win");
+      return os5.platform().startsWith("win");
     }
   }
 });
@@ -56223,7 +56223,7 @@ var require_googleauth = __commonJS({
     var fs14 = __require("fs");
     var gaxios_1 = require_src3();
     var gcpMetadata = require_src5();
-    var os4 = __require("os");
+    var os5 = __require("os");
     var path10 = __require("path");
     var crypto_1 = require_crypto3();
     var computeclient_1 = require_computeclient();
@@ -56732,7 +56732,7 @@ var require_googleauth = __commonJS({
        * @api private
        */
       _isWindows() {
-        const sys = os4.platform();
+        const sys = os5.platform();
         if (sys && sys.length >= 3) {
           if (sys.substring(0, 3).toLowerCase() === "win") {
             return true;
@@ -93893,16 +93893,16 @@ async function incrementalUpdate({ originalData: e4, xrefInfo: t6, changes: n2, 
   return y2;
 }
 function setVerbosityLevel(e4) {
-  Number.isInteger(e4) && (os3 = e4);
+  Number.isInteger(e4) && (os4 = e4);
 }
 function getVerbosityLevel() {
-  return os3;
+  return os4;
 }
 function info(e4) {
-  os3 >= ns.INFOS && console.info(`Info: ${e4}`);
+  os4 >= ns.INFOS && console.info(`Info: ${e4}`);
 }
 function warn(e4) {
-  os3 >= ns.WARNINGS && console.warn(`Warning: ${e4}`);
+  os4 >= ns.WARNINGS && console.warn(`Warning: ${e4}`);
 }
 function unreachable(e4) {
   throw Error(e4);
@@ -94725,7 +94725,7 @@ function normalizeEdgeBoundary(e4, t6, n2) {
 function percentage(e4) {
   return `${(e4 * 100).toFixed(2)}%`;
 }
-var e2, t2, n, r2, i2, a, o, s2, c, l, u, d, f3, m2, h2, g, _, v, y, b, x2, S2, C, w, T, E, D, O, k, j, ee, M, PasswordException$1, UnknownErrorException$1, InvalidPDFException$1, ResponseException$1, FormatError$1, AbortException$1, FeatureTest$1, Util$1, te, ne, makeArr$1, makeMap$1, makeObj$1, makeSet$1, re, ie, ae, oe, se, N, ce, nonSerializable, F2, L, RefSet, RefMap, BaseStream, le, ue, de, fe, pe, me, he, ge, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, _e, ve, ye, be, QCMS, xe, Se, Ce, we, Te, Ee, De, Oe, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, ke, LabCS, Ae, je, Me, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, Ne, Pe, Fe, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Ie, Le, Re, ze, Be, Ve, He, Ue, JpegImage, We, Ge, NullOptimizer, QueueOptimizer, Ke, CheckedOperatorList, BinaryCMapStream, BinaryCMapReader, qe, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Je, BrotliStream, Ye, Xe, Jbig2Error, Ze, CCITTFaxStream, Qe, $e, et, tt, nt, rt, it, at, JpxError, ot, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser, st, Lexer, Linearization, ct, lt, CMap, IdentityCMap, CMapFactory, ut, dt, ft, pt, mt, ht, gt2, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, DataBuilder, jt, Mt, Nt, Pt, Ft, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, It, Lt, Rt, zt, Bt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Vt, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, GlyfTable, Qt, $t, Contour, en, tn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO$1, SYSTEM_FONT_INFO$1, FONT_INFO$1, PATTERN_INFO$1, InfoUtils$1, Commands, nn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, rn, an, on, sn, cn, Type1CharString, ln, Type1Parser, Type1Font, un, dn, fn, pn, fonts_Glyph, mn, hn, Font, ErrorFont, gn, Pattern, BaseShading, RadialAxialShading, _n, MeshStreamReader, vn, yn, DummyShading, bn, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, R, Token, sr, cr, z, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, lr, ur, V, dr, fr, PsJsCompiler, PSStackBasedInterpreter, H, pr, mr, hr, gr, _r, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, vr, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, MurmurHash3_64$1, Ir, Lr, Rr, zr, argIsDict, Vr, Hr, TranslatedFont, StateManager, TextState, EvalState, Ur, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Wr, Gr, Kr, NameOrNumberTree, NameTree, NumberTree, qr, Jr, Yr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Xr, Zr, Qr, StructElementNode, StructElement, StructTreePage, isRef, $r, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, U, di, fi, W, pi, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, G, Oi, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, K, da, fa, pa, ma, ha, ga, _a2, q, FontFinder, FontInfo$1, FontSelector, TextMeasure, va, ya, ba, xa, Sa, Ca, wa, Ta, J, Ea, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Y, X, XFAAttribute, Va, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ha, Z2, Ua, Wa, Ga, AppearanceFilter, Arc, Area, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt, EncryptData, Encryption, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, template_Font, Format, Handler, Hyphenation, Image$1, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, Ka, Para, PasswordEdit, template_Pattern, Picture, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script, SetProperty, SignData, Signature, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate, Value, Variables, qa, Ja, Binder, DataHandler, Q, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, config_Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, config_Encrypt, config_Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, config_FontInfo, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale, LocaleSet, Log, MapElement, MediumInfo, config_Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, config_Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range$1, Record, Relevant, Rename, RenderPolicy, RunScripts, config_Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, config_Template, Threshold, To, TemplateCache, Trace, Transform9, Type2, Uri, config_Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp, Xsl, Zpl, Ya, Xa, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, connection_set_Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Za, Qa, datasets_Data, Datasets, $a, eo, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, locale_set_Locale, locale_set_LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, to, no, signature_Signature, ro, io, Stylesheet, ao, oo, xdp_Xdp, so, co, lo, uo, fo, po, mo, ho, go, XhtmlObject, A2, B, Body2, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, _o, vo, UnknownNamespace, Root, Empty, Builder, yo, bo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, xo, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, So, Co, wo, SoundAnnotation, Eo, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Do, Oo, DecryptStream, ko, Ao, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, jo, XRef, Mo, No, Page, Po, Fo, Io, PDFDocument, Lo, LocalPdfManager, NetworkPdfManager, Ro, zo, MessageHandler$1, Bo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream$1, BasePDFStreamReader$1, BasePDFStreamRangeReader$1, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, Vo, Ho, Uo, Wo, Go, Ko, qo, Jo, Yo, $, Xo, Zo, Qo, $o, es, ts, ns, rs, is, as, os3, ss, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, cs, ls, makeArr, makeMap, makeObj, makeSet, PixelsPerInch, RenderingCancelledException, us, ds, fs9, ps, ms, hs, XfaLayer, PDFDateString, gs, ColorScheme, CSSConstants, _s, FloatingToolbar, vs, ys, IdManager, bs, CommandManager, xs, Ss, Cs, ws, Comment, Ts, TouchManager, Es, FakeEditor, Ds, Os, ks, MurmurHash3_64, As, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, js, LoopbackPort, StatTimer, WebGPU, Ms, Ns, Fs, MessageHandler, BaseBinaryDataFactory, DOMBinaryDataFactory, BaseCanvasFactory, BaseFilterFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Is, Ls, Rs, zs, Bs, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, Vs, Hs, Us, Ws, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, Gs, Ks, qs, CanvasExtraState, TransferMapsFallback, Js, Ys, Xs, Zs, Qs, DOMCanvasFactory, DOMFilterFactory, $s, FontLoader, FontFaceObject, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ec, dataObj, PDFObjects, ObjectHandler, tc, OptionalContentGroup, nc, PagesMapper, rc, WorkerRenderTask, ic, ac, oc, PDFDataRangeTransport, PDFDocumentProxy, sc, cc, WorkerTransport, RenderTask, lc, uc, dc, fc, pc, ColorConverters, BaseSVGFactory, DOMSVGFactory, mc, hc, AnnotationElementFactory, gc, EditorAnnotationElement, LinkAnnotationElement, TextAnnotationElement, WidgetAnnotationElement, TextWidgetAnnotationElement, SignatureWidgetAnnotationElement, CheckboxWidgetAnnotationElement, RadioButtonWidgetAnnotationElement, PushButtonWidgetAnnotationElement, ChoiceWidgetAnnotationElement, PopupAnnotationElement, PopupElement, FreeTextAnnotationElement, LineAnnotationElement, SquareAnnotationElement, CircleAnnotationElement, PolylineAnnotationElement, PolygonAnnotationElement, CaretAnnotationElement, InkAnnotationElement, HighlightAnnotationElement, UnderlineAnnotationElement, SquigglyAnnotationElement, StrikeOutAnnotationElement, StampAnnotationElement, FileAttachmentAnnotationElement, MediaAnnotationElement, _c, vc, yc, DrawingOptions, bc, Outline, xc, FreeDrawOutline, HighlightOutliner, HighlightOutline, FreeHighlightOutliner, FreeHighlightDrawer, Sc, Cc, wc, Tc, InkDrawOutliner, InkDrawOutline, Ec, Dc, ContourDrawOutline, SignatureExtractor, Oc, kc, Ac, StampEditor, jc, Mc, Nc;
+var e2, t2, n, r2, i2, a, o, s2, c, l, u, d, f3, m2, h2, g, _, v, y, b, x2, S2, C, w, T, E, D, O, k, j, ee, M, PasswordException$1, UnknownErrorException$1, InvalidPDFException$1, ResponseException$1, FormatError$1, AbortException$1, FeatureTest$1, Util$1, te, ne, makeArr$1, makeMap$1, makeObj$1, makeSet$1, re, ie, ae, oe, se, N, ce, nonSerializable, F2, L, RefSet, RefMap, BaseStream, le, ue, de, fe, pe, me, he, ge, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, _e, ve, ye, be, QCMS, xe, Se, Ce, we, Te, Ee, De, Oe, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, ke, LabCS, Ae, je, Me, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, Ne, Pe, Fe, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Ie, Le, Re, ze, Be, Ve, He, Ue, JpegImage, We, Ge, NullOptimizer, QueueOptimizer, Ke, CheckedOperatorList, BinaryCMapStream, BinaryCMapReader, qe, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Je, BrotliStream, Ye, Xe, Jbig2Error, Ze, CCITTFaxStream, Qe, $e, et, tt, nt, rt, it, at, JpxError, ot, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser, st, Lexer, Linearization, ct, lt, CMap, IdentityCMap, CMapFactory, ut, dt, ft, pt, mt, ht, gt2, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, DataBuilder, jt, Mt, Nt, Pt, Ft, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, It, Lt, Rt, zt, Bt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Vt, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, GlyfTable, Qt, $t, Contour, en, tn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO$1, SYSTEM_FONT_INFO$1, FONT_INFO$1, PATTERN_INFO$1, InfoUtils$1, Commands, nn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, rn, an, on, sn, cn, Type1CharString, ln, Type1Parser, Type1Font, un, dn, fn, pn, fonts_Glyph, mn, hn, Font, ErrorFont, gn, Pattern, BaseShading, RadialAxialShading, _n, MeshStreamReader, vn, yn, DummyShading, bn, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, R, Token, sr, cr, z, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, lr, ur, V, dr, fr, PsJsCompiler, PSStackBasedInterpreter, H, pr, mr, hr, gr, _r, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, vr, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, MurmurHash3_64$1, Ir, Lr, Rr, zr, argIsDict, Vr, Hr, TranslatedFont, StateManager, TextState, EvalState, Ur, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Wr, Gr, Kr, NameOrNumberTree, NameTree, NumberTree, qr, Jr, Yr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Xr, Zr, Qr, StructElementNode, StructElement, StructTreePage, isRef, $r, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, U, di, fi, W, pi, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, G, Oi, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, K, da, fa, pa, ma, ha, ga, _a2, q, FontFinder, FontInfo$1, FontSelector, TextMeasure, va, ya, ba, xa, Sa, Ca, wa, Ta, J, Ea, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Y, X, XFAAttribute, Va, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ha, Z2, Ua, Wa, Ga, AppearanceFilter, Arc, Area, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt, EncryptData, Encryption, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, template_Font, Format, Handler, Hyphenation, Image$1, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, Ka, Para, PasswordEdit, template_Pattern, Picture, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script, SetProperty, SignData, Signature, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate, Value, Variables, qa, Ja, Binder, DataHandler, Q, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, config_Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, config_Encrypt, config_Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, config_FontInfo, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale, LocaleSet, Log, MapElement, MediumInfo, config_Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, config_Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range$1, Record, Relevant, Rename, RenderPolicy, RunScripts, config_Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, config_Template, Threshold, To, TemplateCache, Trace, Transform9, Type2, Uri, config_Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp, Xsl, Zpl, Ya, Xa, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, connection_set_Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Za, Qa, datasets_Data, Datasets, $a, eo, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, locale_set_Locale, locale_set_LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, to, no, signature_Signature, ro, io, Stylesheet, ao, oo, xdp_Xdp, so, co, lo, uo, fo, po, mo, ho, go, XhtmlObject, A2, B, Body2, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, _o, vo, UnknownNamespace, Root, Empty, Builder, yo, bo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, xo, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, So, Co, wo, SoundAnnotation, Eo, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Do, Oo, DecryptStream, ko, Ao, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, jo, XRef, Mo, No, Page, Po, Fo, Io, PDFDocument, Lo, LocalPdfManager, NetworkPdfManager, Ro, zo, MessageHandler$1, Bo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream$1, BasePDFStreamReader$1, BasePDFStreamRangeReader$1, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, Vo, Ho, Uo, Wo, Go, Ko, qo, Jo, Yo, $, Xo, Zo, Qo, $o, es, ts, ns, rs, is, as, os4, ss, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, cs, ls, makeArr, makeMap, makeObj, makeSet, PixelsPerInch, RenderingCancelledException, us, ds, fs9, ps, ms, hs, XfaLayer, PDFDateString, gs, ColorScheme, CSSConstants, _s, FloatingToolbar, vs, ys, IdManager, bs, CommandManager, xs, Ss, Cs, ws, Comment, Ts, TouchManager, Es, FakeEditor, Ds, Os, ks, MurmurHash3_64, As, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, js, LoopbackPort, StatTimer, WebGPU, Ms, Ns, Fs, MessageHandler, BaseBinaryDataFactory, DOMBinaryDataFactory, BaseCanvasFactory, BaseFilterFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Is, Ls, Rs, zs, Bs, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, Vs, Hs, Us, Ws, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, Gs, Ks, qs, CanvasExtraState, TransferMapsFallback, Js, Ys, Xs, Zs, Qs, DOMCanvasFactory, DOMFilterFactory, $s, FontLoader, FontFaceObject, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ec, dataObj, PDFObjects, ObjectHandler, tc, OptionalContentGroup, nc, PagesMapper, rc, WorkerRenderTask, ic, ac, oc, PDFDataRangeTransport, PDFDocumentProxy, sc, cc, WorkerTransport, RenderTask, lc, uc, dc, fc, pc, ColorConverters, BaseSVGFactory, DOMSVGFactory, mc, hc, AnnotationElementFactory, gc, EditorAnnotationElement, LinkAnnotationElement, TextAnnotationElement, WidgetAnnotationElement, TextWidgetAnnotationElement, SignatureWidgetAnnotationElement, CheckboxWidgetAnnotationElement, RadioButtonWidgetAnnotationElement, PushButtonWidgetAnnotationElement, ChoiceWidgetAnnotationElement, PopupAnnotationElement, PopupElement, FreeTextAnnotationElement, LineAnnotationElement, SquareAnnotationElement, CircleAnnotationElement, PolylineAnnotationElement, PolygonAnnotationElement, CaretAnnotationElement, InkAnnotationElement, HighlightAnnotationElement, UnderlineAnnotationElement, SquigglyAnnotationElement, StrikeOutAnnotationElement, StampAnnotationElement, FileAttachmentAnnotationElement, MediaAnnotationElement, _c, vc, yc, DrawingOptions, bc, Outline, xc, FreeDrawOutline, HighlightOutliner, HighlightOutline, FreeHighlightOutliner, FreeHighlightDrawer, Sc, Cc, wc, Tc, InkDrawOutliner, InkDrawOutline, Ec, Dc, ContourDrawOutline, SignatureExtractor, Oc, kc, Ac, StampEditor, jc, Mc, Nc;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -118042,7 +118042,7 @@ var init_pdfjs = __esm({
     rs = { dependency: 1, setLineWidth: 2, setLineCap: 3, setLineJoin: 4, setMiterLimit: 5, setDash: 6, setRenderingIntent: 7, setFlatness: 8, setGState: 9, save: 10, restore: 11, transform: 12, moveTo: 13, lineTo: 14, curveTo: 15, curveTo2: 16, curveTo3: 17, closePath: 18, rectangle: 19, stroke: 20, closeStroke: 21, fill: 22, eoFill: 23, fillStroke: 24, eoFillStroke: 25, closeFillStroke: 26, closeEOFillStroke: 27, endPath: 28, clip: 29, eoClip: 30, beginText: 31, endText: 32, setCharSpacing: 33, setWordSpacing: 34, setHScale: 35, setLeading: 36, setFont: 37, setTextRenderingMode: 38, setTextRise: 39, moveText: 40, setLeadingMoveText: 41, setTextMatrix: 42, nextLine: 43, showText: 44, showSpacedText: 45, nextLineShowText: 46, nextLineSetSpacingShowText: 47, setCharWidth: 48, setCharWidthAndBounds: 49, setStrokeColorSpace: 50, setFillColorSpace: 51, setStrokeColor: 52, setStrokeColorN: 53, setFillColor: 54, setFillColorN: 55, setStrokeGray: 56, setFillGray: 57, setStrokeRGBColor: 58, setFillRGBColor: 59, setStrokeCMYKColor: 60, setFillCMYKColor: 61, shadingFill: 62, beginInlineImage: 63, beginImageData: 64, endInlineImage: 65, paintXObject: 66, markPoint: 67, markPointProps: 68, beginMarkedContent: 69, beginMarkedContentProps: 70, endMarkedContent: 71, beginCompat: 72, endCompat: 73, paintFormXObjectBegin: 74, paintFormXObjectEnd: 75, beginGroup: 76, endGroup: 77, beginAnnotation: 80, endAnnotation: 81, paintImageMaskXObject: 83, paintImageMaskXObjectGroup: 84, paintImageXObject: 85, paintInlineImageXObject: 86, paintInlineImageXObjectGroup: 87, paintImageXObjectRepeat: 88, paintImageMaskXObjectRepeat: 89, paintSolidColorImageMask: 90, constructPath: 91, setStrokeTransparent: 92, setFillTransparent: 93, rawFillPath: 94 };
     is = { moveTo: 0, lineTo: 1, curveTo: 2, quadraticCurveTo: 3, closePath: 4 };
     as = { NEED_PASSWORD: 1, INCORRECT_PASSWORD: 2 };
-    os3 = ns.WARNINGS;
+    os4 = ns.WARNINGS;
     ss = (function BaseExceptionClosure2() {
       function BaseException(e4, t6) {
         this.message = e4, this.name = t6;
@@ -148511,6 +148511,7 @@ var ATS_SCHOOL_TYPES = [
 
 // server/db.ts
 import fs2 from "fs";
+import os from "os";
 import path from "path";
 function resolveDatabasePath() {
   const rawOverride = (process.env.DATABASE_PATH || process.env.DATABASE_URL || "").trim();
@@ -148522,6 +148523,9 @@ function resolveDatabasePath() {
     if (!rawOverride.includes("://")) {
       return path.isAbsolute(rawOverride) ? rawOverride : path.resolve(process.cwd(), rawOverride);
     }
+  }
+  if (process.env.VERCEL) {
+    return path.join(os.tmpdir(), "smart_edu_data", "smart_edu.db");
   }
   return path.resolve(process.cwd(), "data", "smart_edu.db");
 }
@@ -157194,7 +157198,7 @@ var fetch_default = nmfetch;
 // node_modules/nodemailer/dist/esm/shared/index.js
 import dns from "node:dns";
 import net4 from "node:net";
-import os from "node:os";
+import os2 from "node:os";
 import urlModule from "node:url";
 import { finished as finished2 } from "node:stream";
 var DNS_TTL = 5 * 60 * 1e3;
@@ -157207,7 +157211,7 @@ var _readNetworkInterfaces = () => {
   if (!networkInterfacesRead) {
     networkInterfacesRead = true;
     try {
-      networkInterfaces = os.networkInterfaces();
+      networkInterfaces = os2.networkInterfaces();
     } catch (_err) {
     }
   }
@@ -164861,7 +164865,7 @@ import { EventEmitter as EventEmitter4 } from "node:events";
 import { EventEmitter as EventEmitter2 } from "node:events";
 import net7 from "node:net";
 import tls2 from "node:tls";
-import os2 from "node:os";
+import os3 from "node:os";
 import crypto9 from "node:crypto";
 
 // node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
@@ -166700,7 +166704,7 @@ var SMTPConnection = class extends EventEmitter2 {
   _getHostname() {
     let defaultHostname;
     try {
-      defaultHostname = os2.hostname() || "";
+      defaultHostname = os3.hostname() || "";
     } catch (_err) {
       defaultHostname = "localhost";
     }
