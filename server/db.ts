@@ -1,4 +1,4 @@
-import Database from './sqlite.ts';
+import Database, { USING_TURSO } from './sqlite.ts';
 import { ATS_SCHOOL_TYPES } from './data/atsSchoolTypes.ts';
 import fs from 'fs';
 import os from 'os';
@@ -32,6 +32,35 @@ if (!fs.existsSync(dataDir)) {
 export const uploadsDir = path.resolve(dataDir, 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+// On Vercel the filesystem is ephemeral (/tmp vanishes between invocations), so uploaded
+// files are also stored in the Turso database and served from there when disk is cold.
+export function saveFileBlob(filePath: string, mime: string | null | undefined): void {
+  if (!USING_TURSO) return;
+  try {
+    const data = fs.readFileSync(filePath);
+    db.prepare('INSERT OR REPLACE INTO file_blobs (path, mime, data) VALUES (?, ?, ?)').run(
+      path.resolve(filePath),
+      mime ?? null,
+      data
+    );
+  } catch (e) {
+    console.warn('[db] file blob save failed:', (e as Error).message);
+  }
+}
+
+export function loadFileBlob(filePath: string): { data: Buffer; mime: string | null } | null {
+  if (!USING_TURSO) return null;
+  try {
+    const row = db.prepare('SELECT data, mime FROM file_blobs WHERE path = ?').get(path.resolve(filePath)) as
+      | { data: Buffer | Uint8Array; mime: string | null }
+      | undefined;
+    if (!row || !row.data) return null;
+    return { data: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data), mime: row.mime ?? null };
+  } catch {
+    return null;
+  }
 }
 
 export const db = new Database(dbPath);
@@ -833,6 +862,12 @@ export function initializeDatabase(): void {
     CREATE INDEX IF NOT EXISTS idx_material_folders_subject ON material_folders(user_id, subject_id);
     CREATE INDEX IF NOT EXISTS idx_material_versions_mat ON material_versions(material_id, version_number);
     CREATE INDEX IF NOT EXISTS idx_material_activity_user ON material_activity(user_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS file_blobs (
+      path TEXT PRIMARY KEY,
+      mime TEXT,
+      data BLOB
+    );
     CREATE INDEX IF NOT EXISTS idx_ai_study_sessions_user ON ai_study_sessions(user_id, status);
     CREATE INDEX IF NOT EXISTS idx_ai_session_interactions_sess ON ai_session_interactions(session_id);
     CREATE INDEX IF NOT EXISTS idx_lesson_summaries_user ON lesson_summaries(user_id, created_at);

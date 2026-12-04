@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
-import { db, effectiveRole, uploadsDir } from './db.ts';
+import { db, effectiveRole, uploadsDir, loadFileBlob } from './db.ts';
 import { rateLimit, requireAuth, SESSION_COOKIE_NAME } from './auth.ts';
 import type { AuthenticatedRequest } from './auth.ts';
 import { asyncHandler } from './http.ts';
@@ -577,7 +577,22 @@ function streamFileWithAuth(
   }
 
   if (!fs.existsSync(resolvedPath)) {
-    res.status(404).json({ error: 'Stored file missing on disk.', errorAr: 'الملف الفعلي غير متوفر.' });
+    // Cold start on Vercel: the /tmp file is gone, serve the database copy.
+    const blob = loadFileBlob(resolvedPath);
+    if (!blob) {
+      res.status(404).json({ error: 'Stored file missing on disk.', errorAr: 'الملف الفعلي غير متوفر.' });
+      return;
+    }
+    const safeBlobName = encodeURIComponent(originalName || path.basename(resolvedPath));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    res.setHeader(
+      'Content-Disposition',
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename*=UTF-8''${safeBlobName}`
+    );
+    res.setHeader('Content-Type', mimeType || blob.mime || 'application/octet-stream');
+    res.setHeader('Content-Length', blob.data.length);
+    res.end(blob.data);
     return;
   }
 
@@ -876,24 +891,27 @@ async function handleMaterialReprocess(req: AuthenticatedRequest, res: Response)
         res.status(403).json({ error: 'Invalid stored file path.', errorAr: 'مسار الملف المحفوظ غير صالح.' });
         return;
       }
-      if (!fs.existsSync(resolvedFile)) {
+      const ext = path.extname(resolvedFile).toLowerCase();
+      const mimeType = String(mat.mime_type || '');
+      // Cold start on Vercel: /tmp is wiped, so fall back to the database copy.
+      const blob = fs.existsSync(resolvedFile) ? null : loadFileBlob(resolvedFile);
+      if (!fs.existsSync(resolvedFile) && !blob) {
         res.status(404).json({
           error: 'Source file is missing from storage.',
           errorAr: 'الملف الأصلي غير موجود على الخادم. يرجى إعادة رفعه.',
         });
         return;
       }
-      const ext = path.extname(resolvedFile).toLowerCase();
-      const mimeType = String(mat.mime_type || '');
+      const fileBuf = blob ? blob.data : fs.readFileSync(resolvedFile);
       if (mimeType.startsWith('text/') || ['.txt', '.md', '.csv'].includes(ext)) {
         extracted = await processMaterialContent({
-          rawText: fs.readFileSync(resolvedFile, 'utf8'),
+          rawText: fileBuf.toString('utf8'),
           title: String(mat.title),
           language: lang,
         });
       } else {
         extracted = await processMaterialContent({
-          buffer: fs.readFileSync(resolvedFile),
+          buffer: fileBuf,
           mimeType: mimeType || 'application/pdf',
           ext,
           title: String(mat.title),

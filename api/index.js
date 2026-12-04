@@ -148542,6 +148542,29 @@ var uploadsDir = path.resolve(dataDir, "uploads");
 if (!fs2.existsSync(uploadsDir)) {
   fs2.mkdirSync(uploadsDir, { recursive: true });
 }
+function saveFileBlob(filePath, mime) {
+  if (!USING_TURSO) return;
+  try {
+    const data = fs2.readFileSync(filePath);
+    db.prepare("INSERT OR REPLACE INTO file_blobs (path, mime, data) VALUES (?, ?, ?)").run(
+      path.resolve(filePath),
+      mime ?? null,
+      data
+    );
+  } catch (e4) {
+    console.warn("[db] file blob save failed:", e4.message);
+  }
+}
+function loadFileBlob(filePath) {
+  if (!USING_TURSO) return null;
+  try {
+    const row = db.prepare("SELECT data, mime FROM file_blobs WHERE path = ?").get(path.resolve(filePath));
+    if (!row || !row.data) return null;
+    return { data: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data), mime: row.mime ?? null };
+  } catch {
+    return null;
+  }
+}
 var db = new sqlite_default(dbPath);
 for (const pr2 of ["journal_mode = WAL", "foreign_keys = ON", "busy_timeout = 8000", "synchronous = NORMAL", "cache_size = -16000", "temp_store = MEMORY", "mmap_size = 67108864"]) {
   try {
@@ -149343,6 +149366,12 @@ function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_material_folders_subject ON material_folders(user_id, subject_id);
     CREATE INDEX IF NOT EXISTS idx_material_versions_mat ON material_versions(material_id, version_number);
     CREATE INDEX IF NOT EXISTS idx_material_activity_user ON material_activity(user_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS file_blobs (
+      path TEXT PRIMARY KEY,
+      mime TEXT,
+      data BLOB
+    );
     CREATE INDEX IF NOT EXISTS idx_ai_study_sessions_user ON ai_study_sessions(user_id, status);
     CREATE INDEX IF NOT EXISTS idx_ai_session_interactions_sess ON ai_session_interactions(session_id);
     CREATE INDEX IF NOT EXISTS idx_lesson_summaries_user ON lesson_summaries(user_id, created_at);
@@ -173708,6 +173737,7 @@ async function createOrSaveMaterial(params) {
   const { type, category } = params.file ? detectContentCategory(params.file.mimetype, ext, params.requestedCategory) : params.url ? detectContentCategory(void 0, void 0, params.requestedCategory === "video_link" ? "video_link" : "link") : { type: "note", category: params.requestedCategory || "note" };
   let extracted;
   if (params.file) {
+    saveFileBlob(params.file.path, params.file.mimetype);
     if (params.file.mimetype.startsWith("text/") || [".txt", ".md", ".csv"].includes(ext)) {
       const txt = fs10.readFileSync(params.file.path, "utf8");
       extracted = await processMaterialContent({ rawText: txt, title: params.title, language: params.language });
@@ -179517,7 +179547,21 @@ function streamFileWithAuth(req, res, filePath, mimeType, originalName) {
     return;
   }
   if (!fs11.existsSync(resolvedPath)) {
-    res.status(404).json({ error: "Stored file missing on disk.", errorAr: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0641\u0639\u0644\u064A \u063A\u064A\u0631 \u0645\u062A\u0648\u0641\u0631." });
+    const blob = loadFileBlob(resolvedPath);
+    if (!blob) {
+      res.status(404).json({ error: "Stored file missing on disk.", errorAr: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0641\u0639\u0644\u064A \u063A\u064A\u0631 \u0645\u062A\u0648\u0641\u0631." });
+      return;
+    }
+    const safeBlobName = encodeURIComponent(originalName || path7.basename(resolvedPath));
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, max-age=300");
+    res.setHeader(
+      "Content-Disposition",
+      `${req.query.download === "1" ? "attachment" : "inline"}; filename*=UTF-8''${safeBlobName}`
+    );
+    res.setHeader("Content-Type", mimeType || blob.mime || "application/octet-stream");
+    res.setHeader("Content-Length", blob.data.length);
+    res.end(blob.data);
     return;
   }
   const stat3 = fs11.statSync(resolvedPath);
@@ -179760,24 +179804,26 @@ async function handleMaterialReprocess(req, res) {
         res.status(403).json({ error: "Invalid stored file path.", errorAr: "\u0645\u0633\u0627\u0631 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0645\u062D\u0641\u0648\u0638 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D." });
         return;
       }
-      if (!fs11.existsSync(resolvedFile)) {
+      const ext = path7.extname(resolvedFile).toLowerCase();
+      const mimeType = String(mat.mime_type || "");
+      const blob = fs11.existsSync(resolvedFile) ? null : loadFileBlob(resolvedFile);
+      if (!fs11.existsSync(resolvedFile) && !blob) {
         res.status(404).json({
           error: "Source file is missing from storage.",
           errorAr: "\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0623\u0635\u0644\u064A \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0639\u0644\u0649 \u0627\u0644\u062E\u0627\u062F\u0645. \u064A\u0631\u062C\u0649 \u0625\u0639\u0627\u062F\u0629 \u0631\u0641\u0639\u0647."
         });
         return;
       }
-      const ext = path7.extname(resolvedFile).toLowerCase();
-      const mimeType = String(mat.mime_type || "");
+      const fileBuf = blob ? blob.data : fs11.readFileSync(resolvedFile);
       if (mimeType.startsWith("text/") || [".txt", ".md", ".csv"].includes(ext)) {
         extracted = await processMaterialContent({
-          rawText: fs11.readFileSync(resolvedFile, "utf8"),
+          rawText: fileBuf.toString("utf8"),
           title: String(mat.title),
           language: lang
         });
       } else {
         extracted = await processMaterialContent({
-          buffer: fs11.readFileSync(resolvedFile),
+          buffer: fileBuf,
           mimeType: mimeType || "application/pdf",
           ext,
           title: String(mat.title),

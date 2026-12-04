@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { db } from './db.ts';
+import { db, saveFileBlob } from './db.ts';
 import { createNotification } from './engine.ts';
 import { processMaterialContent } from './materialsAi.ts';
 import { sanitizeText, USER_STORAGE_QUOTA_BYTES, validateUrl } from './validation.ts';
@@ -401,6 +401,8 @@ export async function createOrSaveMaterial(params: {
 
   let extracted;
   if (params.file) {
+    // Vercel's filesystem is ephemeral: keep the bytes in the database too.
+    saveFileBlob(params.file.path, params.file.mimetype);
     if (params.file.mimetype.startsWith('text/') || ['.txt', '.md', '.csv'].includes(ext)) {
       const txt = fs.readFileSync(params.file.path, 'utf8');
       extracted = await processMaterialContent({ rawText: txt, title: params.title, language: params.language });
