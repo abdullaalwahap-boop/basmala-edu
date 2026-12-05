@@ -1,7 +1,43 @@
 // Thin wrapper over Node's built-in node:sqlite (Node 22.13+ / 24). No native compile step.
 // Exposes the small API surface the app uses: prepare().get/all/run, exec, pragma, transaction, backup, close.
 import fs from 'fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createRequire } from 'node:module';
+
+// ---------- Query accounting ----------
+// Every statement the app runs costs one round trip to the database (on Vercel the
+// database is Turso over HTTPS, so a round trip is ~100-300ms). Counting them per
+// request is what makes "is this endpoint cheap?" answerable, and the X-DB-Queries /
+// Server-Timing headers expose it on every API response.
+export interface DbStats {
+  queries: number;
+  dbMs: number;
+}
+
+const dbStatsStore = new AsyncLocalStorage<DbStats>();
+let instanceQueryCount = 0;
+
+export function runWithDbStats<T>(stats: DbStats, fn: () => T): T {
+  return dbStatsStore.run(stats, fn);
+}
+
+export function currentDbStats(): DbStats | undefined {
+  return dbStatsStore.getStore();
+}
+
+/** Statements executed since this process started (one serverless instance). */
+export function instanceQueries(): number {
+  return instanceQueryCount;
+}
+
+function recordQuery(ms: number): void {
+  instanceQueryCount += 1;
+  const stats = dbStatsStore.getStore();
+  if (stats) {
+    stats.queries += 1;
+    stats.dbMs += ms;
+  }
+}
 
 // Hosted mode (Vercel): set TURSO_DATABASE_URL (+ TURSO_AUTH_TOKEN). The app then uses an embedded libSQL replica in /tmp
 // that syncs with the Turso cloud database, so data survives restarts and redeploys. Without it, local node:sqlite is used.
@@ -28,10 +64,38 @@ function normalize(args: unknown[]): unknown[] {
 
 class Statement {
   constructor(private stmt: any) {}
-  get(...args: unknown[]): any { return this.stmt.get(...normalize(args)); }
-  all(...args: unknown[]): any[] { return this.stmt.all(...normalize(args)); }
+  get(...args: unknown[]): any {
+    const started = Date.now();
+    try {
+      return this.stmt.get(...normalize(args));
+    } finally {
+      recordQuery(Date.now() - started);
+    }
+  }
+  all(...args: unknown[]): any[] {
+    const started = Date.now();
+    try {
+      return this.stmt.all(...normalize(args));
+    } finally {
+      recordQuery(Date.now() - started);
+    }
+  }
   run(...args: unknown[]): { changes: number; lastInsertRowid: number | bigint } {
-    return this.stmt.run(...normalize(args));
+    const started = Date.now();
+    try {
+      return this.stmt.run(...normalize(args));
+    } finally {
+      recordQuery(Date.now() - started);
+    }
+  }
+  /** Result column names. Metadata only: no database round trip. */
+  columns(): Array<{ name: string }> {
+    try {
+      const cols = typeof this.stmt.columns === 'function' ? this.stmt.columns() : [];
+      return (cols as Array<{ name?: string }>).map((c) => ({ name: String(c?.name ?? '') })).filter((c) => c.name);
+    } catch {
+      return [];
+    }
   }
 }
 
@@ -41,11 +105,35 @@ export class Database {
   constructor(file: string) {
     this.raw = openRaw(file);
   }
-  prepare(sql: string): Statement { return new Statement(this.raw.prepare(sql)); }
-  exec(sql: string): void { this.raw.exec(sql); }
+  // Prepared statements are cached per SQL text. On Turso, prepare() is itself a
+  // network round trip (~150-300ms), so without this cache every query costs two:
+  // one to prepare, one to run. Reusing the prepared statement makes repeats cost one.
+  private statementCache = new Map<string, Statement>();
+
+  prepare(sql: string): Statement {
+    const cached = this.statementCache.get(sql);
+    if (cached) return cached;
+    const statement = new Statement(this.raw.prepare(sql));
+    if (this.statementCache.size >= 800) this.statementCache.clear();
+    this.statementCache.set(sql, statement);
+    return statement;
+  }
+  exec(sql: string): void {
+    const started = Date.now();
+    try {
+      this.raw.exec(sql);
+    } finally {
+      recordQuery(Date.now() - started);
+    }
+  }
   pragma(text: string): any {
-    const rows = this.raw.prepare(`PRAGMA ${text}`).all();
-    return rows;
+    const started = Date.now();
+    try {
+      const rows = this.raw.prepare(`PRAGMA ${text}`).all();
+      return rows;
+    } finally {
+      recordQuery(Date.now() - started);
+    }
   }
   transaction<A extends unknown[], R>(fn: (...args: A) => R): ((...args: A) => R) & { immediate: (...args: A) => R; deferred: (...args: A) => R } {
     // Remote libSQL (Turso over HTTP) cannot hold an interactive transaction across

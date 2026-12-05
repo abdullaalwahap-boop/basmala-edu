@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import Database, { USING_TURSO } from './sqlite.ts';
 import { ATS_SCHOOL_TYPES } from './data/atsSchoolTypes.ts';
 import fs from 'fs';
@@ -1970,6 +1971,13 @@ function ensurePerformanceIndexes(): void {
     CREATE INDEX IF NOT EXISTS idx_garden_items_user ON garden_items(user_id, id);
     CREATE INDEX IF NOT EXISTS idx_future_letters_user ON future_letters(user_id, id);
     CREATE INDEX IF NOT EXISTS idx_mind_maps_user ON mind_maps(user_id, updated_at);
+    -- Added Dec 5, 2026 with the read-path work: these are the columns the hot
+    -- dashboard/report/quest queries filter on.
+    CREATE INDEX IF NOT EXISTS idx_study_sessions_user ON study_sessions(user_id, started_at);
+    CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_status ON focus_sessions(user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_quest_board_user_key ON quest_board_missions(user_id, mission_key);
+    CREATE INDEX IF NOT EXISTS idx_materials_user_status ON materials(user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users(LOWER(email));
   `);
 }
 
@@ -1978,7 +1986,6 @@ function ensurePerformanceIndexes(): void {
 export function getOwnerEmail(): string {
   return (process.env.OWNER_EMAIL || '').trim().toLowerCase();
 }
-
 export function isOwnerEmail(email: string | undefined | null): boolean {
   const owner = getOwnerEmail();
   return Boolean(owner) && String(email || '').trim().toLowerCase() === owner;
@@ -2009,6 +2016,27 @@ export function ensureOwnerAdminRole(): void {
 
 // If OWNER_EMAIL and OWNER_PASSWORD are both set in the server environment, the owner account is created
 // (or its password is kept in sync) at startup. Nothing is hardcoded; the password only comes from the env.
+// Schema version marker. `PRAGMA user_version` is not usable on Turso (it always reads
+// back 0), so the version lives in platform_settings where it actually persists.
+export function getSchemaVersion(): number {
+  try {
+    const row = db.prepare("SELECT value FROM platform_settings WHERE key = 'schema_version'").get() as
+      | { value?: string }
+      | undefined;
+    return Number(row?.value || 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function markSchemaReady(version: number): void {
+  try {
+    setPlatformSetting('schema_version', String(version));
+  } catch (e) {
+    console.warn('[db] could not record schema version:', (e as Error).message);
+  }
+}
+
 export function seedOwnerAccountFromEnv(hash: (password: string) => string): void {
   const ownerEmail = getOwnerEmail();
   const ownerPassword = process.env.OWNER_PASSWORD || '';
@@ -2017,9 +2045,18 @@ export function seedOwnerAccountFromEnv(hash: (password: string) => string): voi
     console.warn('[security] OWNER_PASSWORD is shorter than 8 characters and was ignored.');
     return;
   }
-  const row = db.prepare('SELECT id, password_hash FROM users WHERE LOWER(email) = LOWER(?)').get(ownerEmail) as
-    | { id: number; password_hash: string }
-    | undefined;
+  // One round trip tells us both whether the owner exists and whether the password in the
+  // environment is the one already stored. A cold start used to re-hash with bcrypt and
+  // rewrite the row every time.
+  const fingerprint = crypto.createHash('sha256').update(ownerPassword).digest('hex').slice(0, 32);
+  const state = db
+    .prepare(
+      `SELECT (SELECT password_hash FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1) AS hash,
+              (SELECT value FROM platform_settings WHERE key = 'owner_pw_fingerprint') AS fingerprint`
+    )
+    .get(ownerEmail) as { hash?: string; fingerprint?: string } | undefined;
+  if (state?.hash && state.fingerprint === fingerprint) return;
+  const row = state?.hash ? { id: 0, password_hash: state.hash } : undefined;
   if (!row) {
     const r = db
       .prepare(
@@ -2032,11 +2069,12 @@ export function seedOwnerAccountFromEnv(hash: (password: string) => string): voi
     db.prepare('INSERT INTO streaks (user_id, current_streak, longest_streak) VALUES (?, 0, 0)').run(id);
     console.log('[security] Owner account created from OWNER_EMAIL / OWNER_PASSWORD.');
   } else {
-    db.prepare("UPDATE users SET password_hash = ?, role = 'admin', is_active = 1, email_verified = 1 WHERE id = ?").run(
+    db.prepare("UPDATE users SET password_hash = ?, role = 'admin', is_active = 1, email_verified = 1 WHERE LOWER(email) = LOWER(?)").run(
       hash(ownerPassword),
-      row.id
+      ownerEmail
     );
   }
+  setPlatformSetting('owner_pw_fingerprint', fingerprint);
 }
 
 export interface PublicBranding {

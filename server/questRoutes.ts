@@ -15,6 +15,7 @@ import { getCachedQuestOverview, invalidateQuestCache, setCachedQuestOverview } 
 import { generateVerifiedQuestChallenge } from './questAiService.ts';
 import type { QuestChallengeQuestion, QuestVerifiedSourceChunk } from './questAiService.ts';
 import { sanitizeText } from './validation.ts';
+import { shouldRun } from './throttle.ts';
 
 export const questRouter = express.Router();
 
@@ -592,7 +593,15 @@ function addSkillEvidenceTx(userId: number, skillKey: string, xpGain: number, ev
 // =========================================================================
 // REAL DATA SYNC ENGINE (READS STUDY PLAN, MATERIALS, AI ASSISTANT, QUIZZES)
 // =========================================================================
-export function syncQuestBoardAndProgress(userId: number): void {
+export function syncQuestBoardAndProgress(userId: number, force = false): void {
+  // This reconciler runs before the quest board is read. It is idempotent but it costs
+  // dozens of statements, so it is throttled per user: the board looks the same, the
+  // request does not pay for the sync every time. force=true (explicit refresh) skips it.
+  if (!force && !shouldRun(`quest-sync:${userId}`, 45_000)) return;
+  syncQuestBoardAndProgressUncached(userId);
+}
+
+function syncQuestBoardAndProgressUncached(userId: number): void {
   const syncTx = db.transaction(() => {
     getOrCreateQuestProfile(userId);
 
@@ -699,9 +708,7 @@ export function syncQuestBoardAndProgress(userId: number): void {
   ).c;
   const weeklyTarget = 3;
   const weeklyKey = `weekly_milestone_tasks_3`;
-  const existingWeekly = db
-    .prepare('SELECT id, status FROM quest_board_missions WHERE user_id = ? AND mission_key = ?')
-    .get(userId, weeklyKey) as { id: number; status: string } | undefined;
+  const existingWeekly = missionMap.get(weeklyKey) as { id: number; status: string } | undefined;
   const weeklyDone = completedTasksTotal >= weeklyTarget;
 
   if (!existingWeekly) {
@@ -765,18 +772,20 @@ export function syncQuestBoardAndProgress(userId: number): void {
     `)
     .all(userId) as Array<Record<string, unknown>>;
 
+  const focusDoneSummaryIds = new Set(
+    (
+      db
+        .prepare("SELECT DISTINCT summary_id FROM focus_sessions WHERE user_id = ? AND status = 'completed' AND summary_id IS NOT NULL")
+        .all(userId) as Array<{ summary_id: number }>
+    ).map((r) => Number(r.summary_id))
+  );
+
   for (const sm of recentSummaries) {
     const sumId = Number(sm.id);
     const mKey = `review_summary_${sumId}`;
-    const existing = db
-      .prepare('SELECT id, status FROM quest_board_missions WHERE user_id = ? AND mission_key = ?')
-      .get(userId, mKey) as { id: number; status: string } | undefined;
+    const existing = missionMap.get(mKey) as { id: number; status: string } | undefined;
 
-    const focusDone = Boolean(
-      db
-        .prepare("SELECT id FROM focus_sessions WHERE user_id = ? AND summary_id = ? AND status = 'completed' LIMIT 1")
-        .get(userId, sumId)
-    );
+    const focusDone = focusDoneSummaryIds.has(sumId);
 
     if (!existing) {
       db.prepare(`
@@ -870,6 +879,16 @@ export function syncQuestBoardAndProgress(userId: number): void {
     topic_name: string;
   }>;
 
+  const improvedQuizIds = new Set(
+    (
+      db
+        .prepare(
+          "SELECT DISTINCT quiz_id FROM quiz_attempts WHERE user_id = ? AND percentage >= 80 AND COALESCE(attempt_status, 'completed') = 'completed'"
+        )
+        .all(userId) as Array<{ quiz_id: number }>
+    ).map((r) => Number(r.quiz_id))
+  );
+
   for (const qa of recentQuizzes) {
     const refTag = `Quiz Attempt #${qa.attempt_id}`;
     if (!loggedRefSet.has(refTag)) {
@@ -895,14 +914,8 @@ export function syncQuestBoardAndProgress(userId: number): void {
     // If student got < 80% on this quiz, ensure a Practice Quiz Mission exists for improving it
     if (qa.percentage < 80) {
       const improveKey = `improve_quiz_${qa.quiz_id}`;
-      const existingImp = db
-        .prepare('SELECT id, status FROM quest_board_missions WHERE user_id = ? AND mission_key = ?')
-        .get(userId, improveKey) as { id: number; status: string } | undefined;
-      const laterBetter = db
-        .prepare(
-          "SELECT id FROM quiz_attempts WHERE user_id = ? AND quiz_id = ? AND percentage >= 80 AND COALESCE(attempt_status, 'completed') = 'completed' LIMIT 1"
-        )
-        .get(userId, qa.quiz_id);
+      const existingImp = missionMap.get(improveKey) as { id: number; status: string } | undefined;
+      const laterBetter = improvedQuizIds.has(Number(qa.quiz_id));
 
       if (!existingImp) {
         db.prepare(`
@@ -1212,7 +1225,7 @@ function buildQuestOverview(userId: number, bypassCache = false) {
     const cached = getCachedQuestOverview<Record<string, unknown>>(userId);
     if (cached) return cached;
   }
-  syncQuestBoardAndProgress(userId);
+  syncQuestBoardAndProgress(userId, bypassCache);
 
   const profileRow = db.prepare('SELECT * FROM quest_profiles WHERE user_id = ?').get(userId) as Record<string, unknown>;
   const levelStats = computeLevelFromXp(Number(profileRow.total_xp || 0));

@@ -45,7 +45,11 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          // The walkthrough screenshots (3 MB of PNGs) are only shown when someone opens
+          // the demo. Precaching them made every first visit download them in the
+          // background, on mobile data, for nothing.
+          globIgnores: ['**/assets/demo/**'],
+          maximumFileSizeToCacheInBytes: 1.5 * 1024 * 1024,
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

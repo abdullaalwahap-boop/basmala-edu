@@ -27,7 +27,8 @@ import { asyncHandler } from './http.ts';
 export const authRouter = Router();
 
 authRouter.get('/taxonomy', (_req: Request, res: Response) => {
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  // Reference data: let the CDN answer it so repeat visits do not invoke the function.
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
   res.json(getCachedTaxonomy());
 });
 
@@ -35,6 +36,8 @@ authRouter.get('/auth/config', (_req: Request, res: Response) => {
   const mode = getPlatformSetting('registration_mode', 'open') === 'invite_only' ? 'invite_only' : 'open';
   const inviteCode = getPlatformSetting('invite_code', '');
   const mailer = getMailerStatus();
+  // Changes only when the owner edits platform settings, so a short CDN cache is safe.
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   res.json({
     registrationMode: mode,
     inviteCodeRequired: mode === 'invite_only',

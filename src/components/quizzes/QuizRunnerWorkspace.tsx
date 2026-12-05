@@ -167,7 +167,8 @@ export const QuizRunnerWorkspace: React.FC<QuizRunnerWorkspaceProps> = ({
     }
   }, [answers, started, draftKey]);
 
-  // Periodic server draft sync every 12s while active
+  // Periodic server draft sync while active (answers are already kept in localStorage;
+  // this is the backup copy, so a longer interval keeps the write traffic down)
   useEffect(() => {
     if (!started || !attempt?.id) return;
     const syncId = setInterval(() => {
@@ -178,7 +179,7 @@ export const QuizRunnerWorkspace: React.FC<QuizRunnerWorkspaceProps> = ({
           elapsedSeconds: elapsedRef.current,
         }),
       }).catch(() => {});
-    }, 12000);
+    }, 30000);
     return () => clearInterval(syncId);
   }, [started, attempt?.id]);
 

@@ -212,7 +212,7 @@ export const StudySessionWorkspace: React.FC<StudySessionWorkspaceProps> = ({
           body: JSON.stringify({ elapsedSeconds: elapsedRef.current }),
         }).catch(() => {});
       }
-    }, 15000);
+    }, 30000);
     return () => clearInterval(syncTimer);
   }, [session.id]);
 

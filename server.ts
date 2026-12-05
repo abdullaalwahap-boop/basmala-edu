@@ -8,8 +8,9 @@ import http from 'http';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
-import { initializeDatabase, getPublicBranding, seedOwnerAccountFromEnv, db } from './server/db.ts';
-import { USING_TURSO } from './server/sqlite.ts';
+import { initializeDatabase, getPublicBranding, seedOwnerAccountFromEnv, getSchemaVersion, markSchemaReady } from './server/db.ts';
+import { USING_TURSO, runWithDbStats, instanceQueries } from './server/sqlite.ts';
+import type { DbStats } from './server/sqlite.ts';
 import { purgeExpiredSessions, hashPassword } from './server/auth.ts';
 import { authRouter } from './server/authRoutes.ts';
 import { studyPlanRouter } from './server/studyPlanRoutes.ts';
@@ -32,36 +33,37 @@ import type { RequestWithContext } from './server/http.ts';
 import { getActiveAiProvider, isAiConfigured, AINotConfiguredError, AIQuotaExceededError, AIUpstreamError, sendAiRouteError, logAiKeyShape } from './server/aiProvider.ts';
 
 const IS_VERCEL = !!process.env.VERCEL;
-// Hosted on Vercel with Turso: skip the heavy schema setup when this schema version is already in the cloud database.
-const SCHEMA_VERSION = 1;
+// Hosted on Vercel with Turso: skip the heavy schema setup when this schema version is
+// already recorded in the cloud database.
+//
+// The old gate read `PRAGMA user_version`. Turso always answers that with 0, so the gate
+// never held and every cold start re-ran the whole schema (117 CREATE TABLE + 103
+// PRAGMA table_info + all seed data) as hundreds of network round trips - about 45
+// seconds before the first request was answered. A row in platform_settings is one
+// round trip and does persist.
+const SCHEMA_VERSION = 2;
 let schemaReady = false;
 if (USING_TURSO) {
-  try {
-    const row = db.pragma('user_version') as Array<{ user_version?: number }>;
-    schemaReady = Number(row?.[0]?.user_version || 0) >= SCHEMA_VERSION;
-  } catch { schemaReady = false; }
+  schemaReady = getSchemaVersion() >= SCHEMA_VERSION;
 }
 if (!schemaReady) {
   initializeDatabase();
-  if (USING_TURSO) { try { db.pragma(`user_version = ${SCHEMA_VERSION}`); } catch { /* ignore */ } }
+  if (USING_TURSO) markSchemaReady(SCHEMA_VERSION);
 }
 seedOwnerAccountFromEnv(hashPassword);
 if (!isAiConfigured()) {
   console.warn(`[ai] AI is OFF: AI_PROVIDER=${getActiveAiProvider()} has no valid key. Add GEMINI_API_KEY to the server environment (.env) and restart.`);
 }
 logAiKeyShape();
-purgeExpiredSessions();
+// Expired sessions are rejected on read anyway (requireAuth checks expires_at), so the
+// purge is housekeeping: run it occasionally instead of on every cold start, where it
+// used to cost a write before the instance could answer anything.
+if (!IS_VERCEL || Math.random() < 0.1) purgeExpiredSessions();
 
 const app = express();
-// Turso embedded replica: pull other instances' changes at most every 3 seconds.
-let lastDbSync = Date.now();
-app.use((_req, _res, next) => {
-  if (USING_TURSO && Date.now() - lastDbSync > 3000) {
-    lastDbSync = Date.now();
-    try { db.sync(); } catch (e) { console.warn('[db] sync failed:', e instanceof Error ? e.message : e); }
-  }
-  next();
-});
+// The Turso client in use is a direct remote connection: it has no local replica to
+// sync, and db.sync() throws SyncNotSupported("Remote"). The old middleware called it
+// every three seconds and logged the failure, which only produced noise.
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 
@@ -229,6 +231,32 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 app.use(requestContextMiddleware);
+
+// Per-request database accounting: X-DB-Queries and Server-Timing on every API reply.
+// The number is what tells us whether an endpoint is cheap (Turso bills and waits per
+// round trip, not per row).
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (!req.path.startsWith('/api')) {
+    next();
+    return;
+  }
+  const startedAt = Date.now();
+  const stats: DbStats = { queries: 0, dbMs: 0 };
+  const originalEnd = res.end.bind(res) as (...args: unknown[]) => Response;
+  (res as unknown as { end: (...args: unknown[]) => Response }).end = (...args: unknown[]) => {
+    if (!res.headersSent) {
+      res.setHeader('X-DB-Queries', String(stats.queries));
+      res.setHeader('X-DB-Queries-Instance', String(instanceQueries()));
+      res.setHeader(
+        'Server-Timing',
+        `db;dur=${stats.dbMs};desc="${stats.queries} queries", app;dur=${Date.now() - startedAt}`
+      );
+    }
+    return originalEnd(...args);
+  };
+  runWithDbStats(stats, () => next());
+});
+
 app.use(express.json({ limit: '15mb' }));
 app.use(cookieParser());
 

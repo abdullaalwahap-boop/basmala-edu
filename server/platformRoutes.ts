@@ -43,6 +43,7 @@ platformRouter.get('/ai/status', (_req: Request, res: Response) => {
 });
 
 platformRouter.get('/public/branding', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
   res.json({ branding: getPublicBranding() });
 });
 

@@ -44,7 +44,7 @@ var require_main = __commonJS({
     var fs14 = __require("fs");
     var path10 = __require("path");
     var os5 = __require("os");
-    var crypto15 = __require("crypto");
+    var crypto16 = __require("crypto");
     var TIPS = [
       "\u25C8 encrypted .env [www.dotenvx.com]",
       "\u25C8 secrets for agents [www.dotenvx.com]",
@@ -288,7 +288,7 @@ var require_main = __commonJS({
       const authTag = ciphertext.subarray(-16);
       ciphertext = ciphertext.subarray(12, -16);
       try {
-        const aesgcm = crypto15.createDecipheriv("aes-256-gcm", key, nonce);
+        const aesgcm = crypto16.createDecipheriv("aes-256-gcm", key, nonce);
         aesgcm.setAuthTag(authTag);
         return `${aesgcm.update(ciphertext)}${aesgcm.final()}`;
       } catch (error2) {
@@ -11473,11 +11473,11 @@ var require_cookie = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports) {
-    var crypto15 = __require("crypto");
+    var crypto16 = __require("crypto");
     exports.sign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if ("string" != typeof secret) throw new TypeError("Secret string must be provided.");
-      return val + "." + crypto15.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto16.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports.unsign = function(val, secret) {
       if ("string" != typeof val) throw new TypeError("Signed cookie string must be provided.");
@@ -11486,7 +11486,7 @@ var require_cookie_signature = __commonJS({
       return sha1(mac) == sha1(val) ? str : false;
     };
     function sha1(str) {
-      return crypto15.createHash("sha1").update(str).digest("hex");
+      return crypto16.createHash("sha1").update(str).digest("hex");
     }
   }
 });
@@ -16037,8 +16037,8 @@ var require_raw_body = __commonJS({
 var require_ee_first = __commonJS({
   "node_modules/ee-first/index.js"(exports, module) {
     "use strict";
-    module.exports = first;
-    function first(stuff, done) {
+    module.exports = first2;
+    function first2(stuff, done) {
       if (!Array.isArray(stuff))
         throw new TypeError("arg must be an array of [ee, events...] arrays");
       var cleanups = [];
@@ -16096,7 +16096,7 @@ var require_on_finished = __commonJS({
     module.exports = onFinished;
     module.exports.isFinished = isFinished;
     var asyncHooks = tryRequireAsyncHooks();
-    var first = require_ee_first();
+    var first2 = require_ee_first();
     var defer = typeof setImmediate === "function" ? setImmediate : function(fn2) {
       process.nextTick(fn2.bind.apply(fn2, arguments));
     };
@@ -16129,12 +16129,12 @@ var require_on_finished = __commonJS({
         finished4 = true;
         callback(error2);
       }
-      eeMsg = eeSocket = first([[msg, "end", "finish"]], onFinish);
+      eeMsg = eeSocket = first2([[msg, "end", "finish"]], onFinish);
       function onSocket(socket) {
         msg.removeListener("socket", onSocket);
         if (finished4) return;
         if (eeMsg !== eeSocket) return;
-        eeSocket = first([[socket, "error", "close"]], onFinish);
+        eeSocket = first2([[socket, "error", "close"]], onFinish);
       }
       if (msg.socket) {
         onSocket(msg.socket);
@@ -25220,10 +25220,10 @@ var require_json = __commonJS({
           return {};
         }
         if (strict) {
-          var first = firstchar(body);
-          if (first !== "{" && first !== "[") {
+          var first2 = firstchar(body);
+          if (first2 !== "{" && first2 !== "[") {
             debug("strict violation");
-            throw createStrictSyntaxError(body, first);
+            throw createStrictSyntaxError(body, first2);
           }
         }
         try {
@@ -27157,11 +27157,11 @@ var require_get_intrinsic = __commonJS({
     var rePropName = /[^%.[\]]+|\[(?:(-?\d+(?:\.\d+)?)|(["'])((?:(?!\2)[^\\]|\\.)*?)\2)\]|(?=(?:\.|\[\])(?:\.|\[\]|%$))/g;
     var reEscapeChar = /\\(\\)?/g;
     var stringToPath = function stringToPath2(string) {
-      var first = $strSlice(string, 0, 1);
+      var first2 = $strSlice(string, 0, 1);
       var last = $strSlice(string, -1);
-      if (first === "%" && last !== "%") {
+      if (first2 === "%" && last !== "%") {
         throw new $SyntaxError("invalid intrinsic syntax, expected closing `%`");
-      } else if (last === "%" && first !== "%") {
+      } else if (last === "%" && first2 !== "%") {
         throw new $SyntaxError("invalid intrinsic syntax, expected opening `%`");
       }
       var result = [];
@@ -27216,9 +27216,9 @@ var require_get_intrinsic = __commonJS({
       }
       for (var i3 = 1, isOwn = true; i3 < parts.length; i3 += 1) {
         var part = parts[i3];
-        var first = $strSlice(part, 0, 1);
+        var first2 = $strSlice(part, 0, 1);
         var last = $strSlice(part, -1);
-        if ((first === '"' || first === "'" || first === "`" || (last === '"' || last === "'" || last === "`")) && first !== last) {
+        if ((first2 === '"' || first2 === "'" || first2 === "`" || (last === '"' || last === "'" || last === "`")) && first2 !== last) {
           throw new $SyntaxError("property names with quotes must have matching quotes");
         }
         if (part === "constructor" || !isOwn) {
@@ -27563,8 +27563,8 @@ var require_utils = __commonJS({
       }
       return max;
     };
-    var limitedPair = function limitedPair2(first, second, options) {
-      var pair = [first, second];
+    var limitedPair = function limitedPair2(first2, second, options) {
+      var pair = [first2, second];
       if (options && typeof options.arrayLimit === "number" && pair.length > options.arrayLimit) {
         if (options.throwOnLimitExceeded) {
           throw new RangeError("Array limit exceeded. Only " + options.arrayLimit + " element" + (options.arrayLimit === 1 ? "" : "s") + " allowed in an array.");
@@ -28445,8 +28445,8 @@ var require_parse = __commonJS({
         return [key];
       }
       var segments = [];
-      var first = key.indexOf("[");
-      var parent = first >= 0 ? key.slice(0, first) : key;
+      var first2 = key.indexOf("[");
+      var parent = first2 >= 0 ? key.slice(0, first2) : key;
       if (parent) {
         if (!options.plainObjects && has.call(Object.prototype, parent)) {
           if (!options.allowPrototypes) {
@@ -28456,7 +28456,7 @@ var require_parse = __commonJS({
         segments[segments.length] = parent;
       }
       var n2 = key.length;
-      var open2 = first;
+      var open2 = first2;
       var collected = 0;
       while (open2 >= 0 && collected < options.depth) {
         var level = 1;
@@ -30258,14 +30258,14 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports, module) {
     "use strict";
     module.exports = etag;
-    var crypto15 = __require("crypto");
+    var crypto16 = __require("crypto");
     var Stats = __require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash2 = crypto15.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash2 = crypto16.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash2 + '"';
     }
@@ -31230,9 +31230,9 @@ var require_ipaddr = __commonJS({
       } else {
         root["ipaddr"] = ipaddr;
       }
-      matchCIDR = function(first, second, partSize, cidrBits) {
+      matchCIDR = function(first2, second, partSize, cidrBits) {
         var part, shift;
-        if (first.length !== second.length) {
+        if (first2.length !== second.length) {
           throw new Error("ipaddr: cannot match CIDR for objects with different lengths");
         }
         part = 0;
@@ -31241,7 +31241,7 @@ var require_ipaddr = __commonJS({
           if (shift < 0) {
             shift = 0;
           }
-          if (first[part] >> shift !== second[part] >> shift) {
+          if (first2[part] >> shift !== second[part] >> shift) {
             return false;
           }
           cidrBits -= partSize;
@@ -32956,8 +32956,8 @@ var require_accepts = __commonJS({
       }
       var mimes = types3.map(extToMime);
       var accepts = this.negotiator.mediaTypes(mimes.filter(validMime));
-      var first = accepts[0];
-      return first ? types3[mimes.indexOf(first)] : false;
+      var first2 = accepts[0];
+      return first2 ? types3[mimes.indexOf(first2)] : false;
     };
     Accepts.prototype.encoding = Accepts.prototype.encodings = function(encodings_) {
       var encodings = encodings_;
@@ -38266,7 +38266,7 @@ var require_disk = __commonJS({
     var fs14 = __require("fs");
     var os5 = __require("os");
     var path10 = __require("path");
-    var crypto15 = __require("crypto");
+    var crypto16 = __require("crypto");
     var pipeline4 = __require("stream").pipeline;
     var MulterError = require_multer_error();
     var openStreams = /* @__PURE__ */ new WeakMap();
@@ -38278,7 +38278,7 @@ var require_disk = __commonJS({
       if (flush.onClosed) flush.onClosed();
     }
     function getFilename(req, file, cb) {
-      crypto15.randomBytes(16, function(err, raw) {
+      crypto16.randomBytes(16, function(err, raw) {
         cb(err, err ? void 0 : raw.toString("hex"));
       });
     }
@@ -50465,22 +50465,22 @@ var require_crypto2 = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NodeCrypto = void 0;
-    var crypto15 = __require("crypto");
+    var crypto16 = __require("crypto");
     var NodeCrypto = class {
       async sha256DigestBase64(str) {
-        return crypto15.createHash("sha256").update(str).digest("base64");
+        return crypto16.createHash("sha256").update(str).digest("base64");
       }
       randomBytesBase64(count) {
-        return crypto15.randomBytes(count).toString("base64");
+        return crypto16.randomBytes(count).toString("base64");
       }
       async verify(pubkey, data, signature) {
-        const verifier = crypto15.createVerify("RSA-SHA256");
+        const verifier = crypto16.createVerify("RSA-SHA256");
         verifier.update(data);
         verifier.end();
         return verifier.verify(pubkey, signature, "base64");
       }
       async sign(privateKey, data) {
-        const signer = crypto15.createSign("RSA-SHA256");
+        const signer = crypto16.createSign("RSA-SHA256");
         signer.update(data);
         signer.end();
         return signer.sign(privateKey, "base64");
@@ -50498,7 +50498,7 @@ var require_crypto2 = __commonJS({
        *   string in hexadecimal encoding.
        */
       async sha256DigestHex(str) {
-        return crypto15.createHash("sha256").update(str).digest("hex");
+        return crypto16.createHash("sha256").update(str).digest("hex");
       }
       /**
        * Computes the HMAC hash of a message using the provided crypto key and the
@@ -50510,7 +50510,7 @@ var require_crypto2 = __commonJS({
        */
       async signWithHmacSha256(key, msg) {
         const cryptoKey = typeof key === "string" ? key : toBuffer(key);
-        return toArrayBuffer(crypto15.createHmac("sha256", cryptoKey).update(msg).digest());
+        return toArrayBuffer(crypto16.createHmac("sha256", cryptoKey).update(msg).digest());
       }
     };
     exports.NodeCrypto = NodeCrypto;
@@ -51365,10 +51365,10 @@ var require_oauth2client = __commonJS({
        * https://github.com/googleapis/google-auth-library-nodejs/blob/main/samples/oauth2-codeVerifier.js
        */
       async generateCodeVerifierAsync() {
-        const crypto15 = (0, crypto_1.createCrypto)();
-        const randomString = crypto15.randomBytesBase64(96);
+        const crypto16 = (0, crypto_1.createCrypto)();
+        const randomString = crypto16.randomBytesBase64(96);
         const codeVerifier = randomString.replace(/\+/g, "~").replace(/=/g, "_").replace(/\//g, "-");
-        const unencodedCodeChallenge = await crypto15.sha256DigestBase64(codeVerifier);
+        const unencodedCodeChallenge = await crypto16.sha256DigestBase64(codeVerifier);
         const codeChallenge = unencodedCodeChallenge.split("=")[0].replace(/\+/g, "-").replace(/\//g, "_");
         return { codeVerifier, codeChallenge };
       }
@@ -51809,7 +51809,7 @@ var require_oauth2client = __commonJS({
        * @return Returns a promise resolving to LoginTicket on verification.
        */
       async verifySignedJwtWithCertsAsync(jwt, certs, requiredAudience, issuers, maxExpiry) {
-        const crypto15 = (0, crypto_1.createCrypto)();
+        const crypto16 = (0, crypto_1.createCrypto)();
         if (!maxExpiry) {
           maxExpiry = _OAuth2Client.DEFAULT_MAX_TOKEN_LIFETIME_SECS_;
         }
@@ -51822,7 +51822,7 @@ var require_oauth2client = __commonJS({
         let envelope;
         let payload;
         try {
-          envelope = JSON.parse(crypto15.decodeBase64StringUtf8(segments[0]));
+          envelope = JSON.parse(crypto16.decodeBase64StringUtf8(segments[0]));
         } catch (err) {
           if (err instanceof Error) {
             err.message = `Can't parse token envelope: ${segments[0]}': ${err.message}`;
@@ -51833,7 +51833,7 @@ var require_oauth2client = __commonJS({
           throw new Error("Can't parse token envelope: " + segments[0]);
         }
         try {
-          payload = JSON.parse(crypto15.decodeBase64StringUtf8(segments[1]));
+          payload = JSON.parse(crypto16.decodeBase64StringUtf8(segments[1]));
         } catch (err) {
           if (err instanceof Error) {
             err.message = `Can't parse token payload '${segments[0]}`;
@@ -51850,7 +51850,7 @@ var require_oauth2client = __commonJS({
         if (envelope.alg === "ES256") {
           signature = formatEcdsa.joseToDer(signature, "ES256").toString("base64");
         }
-        const verified = await crypto15.verify(cert, signed, signature);
+        const verified = await crypto16.verify(cert, signed, signature);
         if (!verified) {
           throw new Error("Invalid token signature: " + jwt);
         }
@@ -52225,14 +52225,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports, module) {
     var Buffer4 = require_safe_buffer().Buffer;
-    var crypto15 = __require("crypto");
+    var crypto16 = __require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util3 = __require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto15.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto16.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -52322,17 +52322,17 @@ var require_jwa = __commonJS({
       return function sign2(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto15.createHmac("sha" + bits, secret);
+        var hmac = crypto16.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase642(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual = "timingSafeEqual" in crypto15 ? function timingSafeEqual2(a2, b2) {
+    var timingSafeEqual = "timingSafeEqual" in crypto16 ? function timingSafeEqual2(a2, b2) {
       if (a2.byteLength !== b2.byteLength) {
         return false;
       }
-      return crypto15.timingSafeEqual(a2, b2);
+      return crypto16.timingSafeEqual(a2, b2);
     } : function timingSafeEqual2(a2, b2) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -52349,7 +52349,7 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto15.createSign("RSA-SHA" + bits);
+        var signer = crypto16.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase642(sig);
       };
@@ -52359,7 +52359,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto15.createVerify("RSA-SHA" + bits);
+        var verifier = crypto16.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -52368,11 +52368,11 @@ var require_jwa = __commonJS({
       return function sign2(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto15.createSign("RSA-SHA" + bits);
+        var signer = crypto16.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto15.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto15.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto16.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto16.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase642(sig);
       };
@@ -52382,12 +52382,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto15.createVerify("RSA-SHA" + bits);
+        var verifier = crypto16.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto15.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto15.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto16.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto16.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -54963,14 +54963,14 @@ var require_awsrequestsigner = __commonJS({
       }
     };
     exports.AwsRequestSigner = AwsRequestSigner;
-    async function sign2(crypto15, key, msg) {
-      return await crypto15.signWithHmacSha256(key, msg);
+    async function sign2(crypto16, key, msg) {
+      return await crypto16.signWithHmacSha256(key, msg);
     }
-    async function getSigningKey(crypto15, key, dateStamp, region, serviceName) {
-      const kDate = await sign2(crypto15, `AWS4${key}`, dateStamp);
-      const kRegion = await sign2(crypto15, kDate, region);
-      const kService = await sign2(crypto15, kRegion, serviceName);
-      const kSigning = await sign2(crypto15, kService, "aws4_request");
+    async function getSigningKey(crypto16, key, dateStamp, region, serviceName) {
+      const kDate = await sign2(crypto16, `AWS4${key}`, dateStamp);
+      const kRegion = await sign2(crypto16, kDate, region);
+      const kService = await sign2(crypto16, kRegion, serviceName);
+      const kSigning = await sign2(crypto16, kService, "aws4_request");
       return kSigning;
     }
     async function generateAuthenticationHeaderMap(options) {
@@ -55936,7 +55936,7 @@ var require_gdchclient = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.GdchClient = exports.GDCH_SERVICE_ACCOUNT_TYPE = void 0;
-    var crypto15 = __require("crypto");
+    var crypto16 = __require("crypto");
     var fs14 = __require("fs");
     var https3 = __require("https");
     var oauth2client_1 = require_oauth2client();
@@ -56127,7 +56127,7 @@ var require_gdchclient = __commonJS({
         const encodedHeader = this.base64UrlEncode(JSON.stringify(header));
         const encodedPayload = this.base64UrlEncode(JSON.stringify(payload));
         const signingInput = `${encodedHeader}.${encodedPayload}`;
-        const signature = crypto15.sign("sha256", Buffer.from(signingInput), {
+        const signature = crypto16.sign("sha256", Buffer.from(signingInput), {
           key: this.privateKey,
           dsaEncoding: "ieee-p1363"
         });
@@ -56990,24 +56990,24 @@ var require_googleauth = __commonJS({
           const signed = await client.sign(data);
           return signed.signedBlob;
         }
-        const crypto15 = (0, crypto_1.createCrypto)();
+        const crypto16 = (0, crypto_1.createCrypto)();
         if (client instanceof jwtclient_1.JWT && client.key) {
-          const sign2 = await crypto15.sign(client.key, data);
+          const sign2 = await crypto16.sign(client.key, data);
           return sign2;
         }
         const creds = await this.getCredentials();
         if (!creds.client_email) {
           throw new Error("Cannot sign data without `client_email`.");
         }
-        return this.signBlob(crypto15, creds.client_email, data, endpoint);
+        return this.signBlob(crypto16, creds.client_email, data, endpoint);
       }
-      async signBlob(crypto15, emailOrUniqueId, data, endpoint) {
+      async signBlob(crypto16, emailOrUniqueId, data, endpoint) {
         const url = new URL(endpoint + `${emailOrUniqueId}:signBlob`);
         const res = await this.request({
           method: "POST",
           url: url.href,
           data: {
-            payload: crypto15.encodeBase64StringUtf8(data)
+            payload: crypto16.encodeBase64StringUtf8(data)
           },
           retry: true,
           retryConfig: {
@@ -65573,7 +65573,7 @@ function mergeUsages(usages) {
   if (usages.length === 0) {
     return void 0;
   }
-  const first = usages[0];
+  const first2 = usages[0];
   const last = usages[usages.length - 1];
   const names = [];
   for (const usage of usages) {
@@ -65599,7 +65599,7 @@ function mergeUsages(usages) {
       updates[name2] = mergeUsageList(present, keyName, valueName);
     }
   }
-  const initialInputTokens = !isUnset(first["initial_input_tokens"]) ? first["initial_input_tokens"] : first["total_input_tokens"];
+  const initialInputTokens = !isUnset(first2["initial_input_tokens"]) ? first2["initial_input_tokens"] : first2["total_input_tokens"];
   const result = Object.assign(Object.assign({}, last), updates);
   if (!isUnset(initialInputTokens)) {
     result["initial_input_tokens"] = initialInputTokens;
@@ -89049,7 +89049,7 @@ var init_localOfflineEngine = __esm({
 });
 
 // server/aiProvider.ts
-import { AsyncLocalStorage } from "node:async_hooks";
+import { AsyncLocalStorage as AsyncLocalStorage2 } from "node:async_hooks";
 import { createHash } from "node:crypto";
 function isModelRetired(modelName, now = Date.now()) {
   const until = retiredModelsUntil.get(modelName) || 0;
@@ -90013,7 +90013,7 @@ var init_aiProvider = __esm({
       "CHANGE_ME"
     ]);
     keyCooldownUntil = /* @__PURE__ */ new Map();
-    keyStore = new AsyncLocalStorage();
+    keyStore = new AsyncLocalStorage2();
     keyRoundRobin = 0;
     aiAnswerCache = /* @__PURE__ */ new Map();
     AI_CACHE_MAX = 300;
@@ -146320,9 +146320,29 @@ var init_quizAiService = __esm({
 import fs3 from "fs";
 import path2 from "path";
 
+// server/db.ts
+import crypto2 from "crypto";
+
 // server/sqlite.ts
 import fs from "fs";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createRequire } from "node:module";
+var dbStatsStore = new AsyncLocalStorage();
+var instanceQueryCount = 0;
+function runWithDbStats(stats, fn2) {
+  return dbStatsStore.run(stats, fn2);
+}
+function instanceQueries() {
+  return instanceQueryCount;
+}
+function recordQuery(ms2) {
+  instanceQueryCount += 1;
+  const stats = dbStatsStore.getStore();
+  if (stats) {
+    stats.queries += 1;
+    stats.dbMs += ms2;
+  }
+}
 var USING_TURSO = !!process.env.TURSO_DATABASE_URL;
 var USE_LIBSQL = USING_TURSO || process.env.FORCE_LIBSQL === "1";
 function openRaw(file) {
@@ -146346,29 +146366,72 @@ var Statement = class {
     this.stmt = stmt;
   }
   get(...args) {
-    return this.stmt.get(...normalize(args));
+    const started = Date.now();
+    try {
+      return this.stmt.get(...normalize(args));
+    } finally {
+      recordQuery(Date.now() - started);
+    }
   }
   all(...args) {
-    return this.stmt.all(...normalize(args));
+    const started = Date.now();
+    try {
+      return this.stmt.all(...normalize(args));
+    } finally {
+      recordQuery(Date.now() - started);
+    }
   }
   run(...args) {
-    return this.stmt.run(...normalize(args));
+    const started = Date.now();
+    try {
+      return this.stmt.run(...normalize(args));
+    } finally {
+      recordQuery(Date.now() - started);
+    }
+  }
+  /** Result column names. Metadata only: no database round trip. */
+  columns() {
+    try {
+      const cols = typeof this.stmt.columns === "function" ? this.stmt.columns() : [];
+      return cols.map((c2) => ({ name: String(c2?.name ?? "") })).filter((c2) => c2.name);
+    } catch {
+      return [];
+    }
   }
 };
 var Database = class {
   constructor(file) {
     this.txDepth = 0;
+    // Prepared statements are cached per SQL text. On Turso, prepare() is itself a
+    // network round trip (~150-300ms), so without this cache every query costs two:
+    // one to prepare, one to run. Reusing the prepared statement makes repeats cost one.
+    this.statementCache = /* @__PURE__ */ new Map();
     this.raw = openRaw(file);
   }
   prepare(sql) {
-    return new Statement(this.raw.prepare(sql));
+    const cached = this.statementCache.get(sql);
+    if (cached) return cached;
+    const statement = new Statement(this.raw.prepare(sql));
+    if (this.statementCache.size >= 800) this.statementCache.clear();
+    this.statementCache.set(sql, statement);
+    return statement;
   }
   exec(sql) {
-    this.raw.exec(sql);
+    const started = Date.now();
+    try {
+      this.raw.exec(sql);
+    } finally {
+      recordQuery(Date.now() - started);
+    }
   }
   pragma(text) {
-    const rows = this.raw.prepare(`PRAGMA ${text}`).all();
-    return rows;
+    const started = Date.now();
+    try {
+      const rows = this.raw.prepare(`PRAGMA ${text}`).all();
+      return rows;
+    } finally {
+      recordQuery(Date.now() - started);
+    }
   }
   transaction(fn2) {
     if (USE_LIBSQL) {
@@ -150450,6 +150513,13 @@ function ensurePerformanceIndexes() {
     CREATE INDEX IF NOT EXISTS idx_garden_items_user ON garden_items(user_id, id);
     CREATE INDEX IF NOT EXISTS idx_future_letters_user ON future_letters(user_id, id);
     CREATE INDEX IF NOT EXISTS idx_mind_maps_user ON mind_maps(user_id, updated_at);
+    -- Added Dec 5, 2026 with the read-path work: these are the columns the hot
+    -- dashboard/report/quest queries filter on.
+    CREATE INDEX IF NOT EXISTS idx_study_sessions_user ON study_sessions(user_id, started_at);
+    CREATE INDEX IF NOT EXISTS idx_focus_sessions_user_status ON focus_sessions(user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_quest_board_user_key ON quest_board_missions(user_id, mission_key);
+    CREATE INDEX IF NOT EXISTS idx_materials_user_status ON materials(user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users(LOWER(email));
   `);
 }
 function getOwnerEmail() {
@@ -150474,6 +150544,21 @@ function ensureOwnerAdminRole() {
     "UPDATE users SET role = 'admin', email_verified = 1, is_active = 1 WHERE LOWER(email) = LOWER(?)"
   ).run(ownerEmail);
 }
+function getSchemaVersion() {
+  try {
+    const row = db.prepare("SELECT value FROM platform_settings WHERE key = 'schema_version'").get();
+    return Number(row?.value || 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+function markSchemaReady(version2) {
+  try {
+    setPlatformSetting("schema_version", String(version2));
+  } catch (e4) {
+    console.warn("[db] could not record schema version:", e4.message);
+  }
+}
 function seedOwnerAccountFromEnv(hash2) {
   const ownerEmail = getOwnerEmail();
   const ownerPassword = process.env.OWNER_PASSWORD || "";
@@ -150482,7 +150567,13 @@ function seedOwnerAccountFromEnv(hash2) {
     console.warn("[security] OWNER_PASSWORD is shorter than 8 characters and was ignored.");
     return;
   }
-  const row = db.prepare("SELECT id, password_hash FROM users WHERE LOWER(email) = LOWER(?)").get(ownerEmail);
+  const fingerprint = crypto2.createHash("sha256").update(ownerPassword).digest("hex").slice(0, 32);
+  const state = db.prepare(
+    `SELECT (SELECT password_hash FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1) AS hash,
+              (SELECT value FROM platform_settings WHERE key = 'owner_pw_fingerprint') AS fingerprint`
+  ).get(ownerEmail);
+  if (state?.hash && state.fingerprint === fingerprint) return;
+  const row = state?.hash ? { id: 0, password_hash: state.hash } : void 0;
   if (!row) {
     const r3 = db.prepare(
       "INSERT INTO users (email, password_hash, full_name, role, email_verified, is_active) VALUES (?, ?, 'Owner', 'admin', 1, 1)"
@@ -150493,11 +150584,12 @@ function seedOwnerAccountFromEnv(hash2) {
     db.prepare("INSERT INTO streaks (user_id, current_streak, longest_streak) VALUES (?, 0, 0)").run(id);
     console.log("[security] Owner account created from OWNER_EMAIL / OWNER_PASSWORD.");
   } else {
-    db.prepare("UPDATE users SET password_hash = ?, role = 'admin', is_active = 1, email_verified = 1 WHERE id = ?").run(
+    db.prepare("UPDATE users SET password_hash = ?, role = 'admin', is_active = 1, email_verified = 1 WHERE LOWER(email) = LOWER(?)").run(
       hash2(ownerPassword),
-      row.id
+      ownerEmail
     );
   }
+  setPlatformSetting("owner_pw_fingerprint", fingerprint);
 }
 function getPublicBranding() {
   const defaultAppName = "Smart Edu";
@@ -151128,7 +151220,7 @@ import path9 from "path";
 import fs13 from "fs";
 
 // server/auth.ts
-import crypto2 from "crypto";
+import crypto3 from "crypto";
 
 // node_modules/bcryptjs/index.js
 import nodeCrypto from "crypto";
@@ -152863,7 +152955,7 @@ function verifyPassword(password, hash2) {
   return bcryptjs_default.compareSync(password, hash2);
 }
 function createSession(userId) {
-  const token = crypto2.randomBytes(32).toString("hex");
+  const token = crypto3.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_DURATION_DAYS * 86400 * 1e3).toISOString();
   db.prepare("INSERT INTO sessions (user_id, token, expires_at) VALUES (?, ?, ?)").run(
     userId,
@@ -152975,7 +153067,7 @@ function rateLimit(bucketName, maxRequests, windowMs) {
 
 // server/authRoutes.ts
 var import_express2 = __toESM(require_express2(), 1);
-import crypto11 from "crypto";
+import crypto12 from "crypto";
 
 // server/levels.ts
 function computeLevelFromXp(totalXp) {
@@ -153062,6 +153154,107 @@ function invalidateQuestCache(userId) {
 function invalidateUserOverviewCaches(userId) {
   invalidateReportsCache(userId);
   invalidateQuestCache(userId);
+}
+
+// server/dbJson.ts
+var TABLE_COLUMNS = {
+  users: ["id", "email", "password_hash", "full_name", "role", "reset_token", "reset_expires", "created_at", "email_verified", "verification_code", "verification_expires", "is_active", "last_login_at"],
+  student_profiles: ["id", "user_id", "educational_system_id", "grade_id", "preferred_language", "study_style", "onboarding_completed", "daily_available_minutes", "available_windows_json", "unavailable_windows_json", "personal_activities_json", "upcoming_exams_json", "mind_state", "mind_state_updated_at", "study_plan_created", "ai_preferences_json", "allowed_study_days_json", "streak_shields", "specialty", "day_mode", "thanawiya_stream", "target_score_goal", "target_score_total", "target_college", "ats_school_type_id", "ats_specialization_id", "ats_custom_school"],
+  subjects: ["id", "user_id", "name", "name_ar", "color", "target_hours_weekly", "progress_percent", "created_at", "description", "icon", "is_archived", "updated_at"],
+  tasks: ["id", "user_id", "study_plan_id", "subject_id", "weekly_goal_id", "quest_mission_id", "material_id", "quiz_id", "title", "description", "scheduled_date", "start_time", "end_time", "duration_minutes", "task_type", "status", "priority", "source", "completed_at", "created_at", "category", "is_fixed", "deadline", "completion_percent", "project_id", "inbox_item_id", "unit_id"],
+  weekly_goals: ["id", "user_id", "subject_id", "title", "description", "target_count", "completed_count", "status", "week_start", "week_end", "created_at"],
+  quiz_attempts: ["id", "quiz_id", "user_id", "score", "total_questions", "percentage", "ai_analysis", "weak_topics_json", "strong_topics_json", "completed_at", "started_at", "submitted_at", "correct_count", "incorrect_count", "unanswered_count", "completion_duration_seconds", "attempt_status", "quiz_mode", "draft_answers_json", "recommendations_json"],
+  ai_recommendations: ["id", "user_id", "subject_id", "topic_name", "reason_en", "reason_ar", "action_title_en", "action_title_ar", "duration_minutes", "weakness_id", "status", "created_task_id", "created_at"],
+  smart_quests: ["id", "user_id", "weekly_goal_id", "subject_id", "title", "description", "xp_reward", "status", "created_at", "material_id", "unit_id", "source_material_ids_json", "is_suggested"],
+  quest_missions: ["id", "quest_id", "user_id", "step_order", "mission_type", "title", "description", "linked_quiz_id", "xp_reward", "status", "completed_at"],
+  achievements: ["id", "user_id", "code", "title_en", "title_ar", "description_en", "description_ar", "points_reward", "unlocked_at"],
+  notifications: ["id", "user_id", "type", "title_en", "title_ar", "message_en", "message_ar", "link_page", "is_read", "created_at"],
+  weaknesses: ["id", "user_id", "subject_id", "topic_name", "evidence_count", "average_score", "status", "recommended_action", "last_detected_at"],
+  materials: ["id", "user_id", "subject_id", "topic_id", "title", "type", "mime_type", "file_path", "file_size", "original_name", "url", "summary", "raw_text", "ai_processed", "created_at", "description", "unit_id", "chapter_id", "lesson_id", "folder_id", "content_category", "status", "processing_error", "file_hash", "current_version", "is_deleted", "deleted_at", "last_accessed_at", "last_position_seconds", "completed_reading", "updated_at"],
+  study_sessions: ["id", "user_id", "task_id", "subject_id", "started_at", "ended_at", "duration_minutes", "mind_state"],
+  flashcards: ["id", "user_id", "subject_id", "material_id", "topic_name", "front", "back", "hint", "source_type", "ease_factor", "interval_days", "repetitions", "next_review_at", "last_reviewed_at", "total_reviews", "correct_reviews", "created_at"],
+  points: ["id", "user_id", "amount", "source_type", "source_id", "reason_en", "reason_ar", "created_at"],
+  streaks: ["id", "user_id", "current_streak", "longest_streak", "last_study_date"],
+  progress: ["id", "user_id", "subject_id", "completed_tasks", "total_tasks", "quizzes_taken", "avg_quiz_score", "mastery_percent", "updated_at"],
+  quest_profiles: ["user_id", "selected_character", "total_xp", "level", "gems", "equipped_outfit", "equipped_accessory", "equipped_effect", "equipped_decoration", "current_world_id", "current_stage_id", "updated_at"],
+  quest_stage_progress: ["id", "user_id", "world_id", "stage_id", "status", "progress_percent", "completed_at"],
+  quest_board_missions: ["id", "user_id", "mission_key", "category", "mission_kind", "title", "description", "objective", "why_suggested", "source_type", "source_id", "source_page", "source_label", "subject_id", "difficulty", "estimated_minutes", "xp_reward", "gems_reward", "skill_key", "target_stage_id", "challenge_questions_json", "status", "score", "total_questions", "completed_at", "created_at"],
+  student_preferences: ["id", "user_id", "notify_tasks", "notify_quizzes", "notify_missed", "notify_goals", "notify_ai", "updated_at", "notify_plan_reminders", "notify_deadlines"]
+};
+function quoteIdent(name2) {
+  return `"${String(name2).replace(/"/g, '""')}"`;
+}
+function resolveColumns(dataset) {
+  if (dataset.columns && dataset.columns.length > 0) {
+    return [...dataset.columns, ...dataset.extraColumns || []];
+  }
+  if (dataset.table && TABLE_COLUMNS[dataset.table]) {
+    return [...TABLE_COLUMNS[dataset.table], ...dataset.extraColumns || []];
+  }
+  const stmt = db.prepare(dataset.sql);
+  return [...stmt.columns().map((c2) => c2.name), ...dataset.extraColumns || []];
+}
+function selectJson(datasets) {
+  if (datasets.length === 0) return {};
+  const parts = [];
+  const params = [];
+  datasets.forEach((dataset, index) => {
+    const columns = resolveColumns(dataset);
+    const fields = columns.map((name2) => `'${String(name2).replace(/'/g, "''")}', j.${quoteIdent(name2)}`).join(", ");
+    parts.push(`(SELECT json_group_array(json_object(${fields})) FROM (${dataset.sql}) j) AS ${quoteIdent(`d${index}`)}`);
+    if (dataset.params) params.push(...dataset.params);
+  });
+  const row = db.prepare(`SELECT ${parts.join(", ")}`).get(...params);
+  const out = {};
+  datasets.forEach((dataset, index) => {
+    const raw = row?.[`d${index}`];
+    try {
+      out[dataset.key] = raw ? JSON.parse(raw) : [];
+    } catch {
+      out[dataset.key] = [];
+    }
+  });
+  return out;
+}
+function first(rows) {
+  return rows && rows.length > 0 ? rows[0] : void 0;
+}
+
+// server/dashboardProgress.ts
+function computeOverallProgress(input) {
+  const { subjects, taskRows, quizRows } = input;
+  const taskMap = new Map(taskRows.map((r3) => [Number(r3.subject_id), r3]));
+  const quizMap = new Map(quizRows.map((r3) => [Number(r3.subject_id), r3]));
+  let overallProgress = 0;
+  if (subjects.length > 0) {
+    let subjectSum = 0;
+    for (const subj of subjects) {
+      const tStat = taskMap.get(Number(subj.id));
+      const qStat = quizMap.get(Number(subj.id));
+      const totalTasks = Number(tStat?.total || 0);
+      const completedTasks = Number(tStat?.completed || 0);
+      const taskRate = totalTasks > 0 ? completedTasks / totalTasks * 100 : 0;
+      const quizzesTaken = Number(qStat?.taken || 0);
+      const avgQuiz = Math.round(Number(qStat?.avg_score || 0));
+      let mastery = 0;
+      if (totalTasks > 0 && quizzesTaken > 0) mastery = Math.round(taskRate * 0.45 + avgQuiz * 0.55);
+      else if (totalTasks > 0) mastery = Math.round(taskRate);
+      else if (quizzesTaken > 0) mastery = avgQuiz;
+      subjectSum += mastery;
+    }
+    overallProgress = Math.round(subjectSum / subjects.length);
+  }
+  const gTotalTasks = Number(input.globalTask?.total || 0);
+  const gCompletedTasks = Number(input.globalTask?.completed || 0);
+  const gQuizzesTaken = Number(input.globalQuiz?.taken || 0);
+  const gAvgQuiz = Math.round(Number(input.globalQuiz?.avg_score || 0));
+  if (overallProgress === 0 && (gCompletedTasks > 0 || gQuizzesTaken > 0)) {
+    const taskRate = gTotalTasks > 0 ? gCompletedTasks / gTotalTasks * 100 : 0;
+    if (gTotalTasks > 0 && gQuizzesTaken > 0) overallProgress = Math.round(taskRate * 0.45 + gAvgQuiz * 0.55);
+    else if (gTotalTasks > 0) overallProgress = Math.round(taskRate);
+    else overallProgress = gAvgQuiz;
+  }
+  return overallProgress;
 }
 
 // server/engine.ts
@@ -153166,6 +153359,8 @@ function recalculateStudentState(userId) {
       `).all(userId);
     const taskMap = new Map(taskRows.map((r3) => [r3.subject_id, r3]));
     const quizMap = new Map(quizRows.map((r3) => [r3.subject_id, r3]));
+    const storedRows = db.prepare("SELECT subject_id, completed_tasks, total_tasks, quizzes_taken, avg_quiz_score, mastery_percent FROM progress WHERE user_id = ?").all(userId);
+    const storedMap = new Map(storedRows.map((r3) => [Number(r3.subject_id), r3]));
     const upsertProgress = db.prepare(`
       INSERT INTO progress (user_id, subject_id, completed_tasks, total_tasks, quizzes_taken, avg_quiz_score, mastery_percent, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
@@ -153196,7 +153391,11 @@ function recalculateStudentState(userId) {
         } else if (quizzesTaken > 0) {
           mastery = avgQuiz;
         }
-        upsertProgress.run(userId, subj.id, completedTasks, totalTasks, quizzesTaken, avgQuiz, mastery);
+        const stored = storedMap.get(Number(subj.id));
+        const unchanged = stored && Number(stored.completed_tasks || 0) === completedTasks && Number(stored.total_tasks || 0) === totalTasks && Number(stored.quizzes_taken || 0) === quizzesTaken && Number(stored.avg_quiz_score || 0) === avgQuiz && Number(stored.mastery_percent || 0) === mastery;
+        if (!unchanged) {
+          upsertProgress.run(userId, subj.id, completedTasks, totalTasks, quizzesTaken, avgQuiz, mastery);
+        }
         if (subj.progress_percent !== mastery) {
           updateSubjectPct.run(mastery, subj.id, userId);
         }
@@ -153993,101 +154192,257 @@ function reseedSubjectsForSystemChange(userId, systemCode, specialty, thanawiyaS
 }
 function getDashboardSnapshot(userId) {
   const today = todayIso();
-  const overallProgress = recalculateStudentState(userId).overallProgress;
-  const user = db.prepare("SELECT id, email, full_name, role, created_at FROM users WHERE id = ?").get(userId);
-  user.role = effectiveRole(String(user.email), String(user.role));
-  const profile = db.prepare(`
-      SELECT sp.*, es.code as system_code, es.name_en as system_name_en, es.name_ar as system_name_ar,
-             g.code as grade_code, g.name_en as grade_name_en, g.name_ar as grade_name_ar,
-             ast.name_ar as ats_school_name, ast.provisional as ats_provisional, asp.name_ar as ats_specialization_name
-      FROM student_profiles sp
-      LEFT JOIN educational_systems es ON es.id = sp.educational_system_id
-      LEFT JOIN grades g ON g.id = sp.grade_id
-      LEFT JOIN ats_school_types ast ON ast.id = sp.ats_school_type_id
-      LEFT JOIN ats_specializations asp ON asp.id = sp.ats_specialization_id
-      WHERE sp.user_id = ?
-    `).get(userId);
-  const subjects = db.prepare(`
-      SELECT s.*, COALESCE(p.completed_tasks, 0) as completed_tasks,
-             COALESCE(p.total_tasks, 0) as total_tasks,
-             COALESCE(p.quizzes_taken, 0) as quizzes_taken,
-             COALESCE(p.avg_quiz_score, 0) as avg_quiz_score
-      FROM subjects s
-      LEFT JOIN progress p ON p.subject_id = s.id AND p.user_id = s.user_id
-      WHERE s.user_id = ? AND COALESCE(s.is_archived, 0) = 0
-      ORDER BY s.id ASC
-    `).all(userId);
-  const todayTasks = db.prepare(`
-      SELECT t.*, s.name as subject_name, s.name_ar as subject_name_ar, s.color as subject_color
-      FROM tasks t
-      LEFT JOIN subjects s ON s.id = t.subject_id
-      WHERE t.user_id = ? AND t.scheduled_date = ?
-      ORDER BY t.start_time ASC
-    `).all(userId, today);
-  const overdueCount = db.prepare("SELECT COUNT(*) as c FROM tasks WHERE user_id = ? AND ((status = 'missed') OR (status = 'pending' AND scheduled_date < ?))").get(userId, today).c;
-  const weeklyGoals = db.prepare(`
-      SELECT wg.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM weekly_goals wg
-      LEFT JOIN subjects s ON s.id = wg.subject_id
-      WHERE wg.user_id = ?
-      ORDER BY wg.id DESC
-    `).all(userId);
-  const activeGoal = weeklyGoals.find((g2) => g2.status === "active") || weeklyGoals[0] || null;
-  const totalGoalTarget = weeklyGoals.reduce((acc, g2) => acc + Number(g2.target_count || 0), 0);
-  const totalGoalDone = weeklyGoals.reduce((acc, g2) => acc + Number(g2.completed_count || 0), 0);
-  const streak = db.prepare("SELECT * FROM streaks WHERE user_id = ?").get(userId) || {
-    current_streak: 0,
-    longest_streak: 0,
-    last_study_date: null
-  };
-  const totalPoints = db.prepare("SELECT COALESCE(SUM(amount), 0) as total FROM points WHERE user_id = ?").get(userId).total;
-  const latestQuizAttempt = db.prepare(`
-      SELECT qa.*, q.title as quiz_title, q.subject_id, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM quiz_attempts qa
-      JOIN quizzes q ON q.id = qa.quiz_id
-      LEFT JOIN subjects s ON s.id = q.subject_id
-      WHERE qa.user_id = ?
-      ORDER BY qa.completed_at DESC, qa.id DESC
-      LIMIT 1
-    `).get(userId);
-  const activeRecommendations = db.prepare(`
-      SELECT r.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM ai_recommendations r
-      LEFT JOIN subjects s ON s.id = r.subject_id
-      WHERE r.user_id = ? AND r.status = 'pending'
-      ORDER BY r.id DESC
-      LIMIT 3
-    `).all(userId);
-  const activeQuest = db.prepare(`
-      SELECT sq.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM smart_quests sq
-      LEFT JOIN subjects s ON s.id = sq.subject_id
-      WHERE sq.user_id = ?
-      ORDER BY CASE WHEN sq.status = 'active' THEN 0 ELSE 1 END, sq.id DESC
-      LIMIT 1
-    `).get(userId);
-  const questMissions = activeQuest ? db.prepare("SELECT * FROM quest_missions WHERE quest_id = ? ORDER BY step_order ASC").all(activeQuest.id) : [];
-  const achievements = db.prepare("SELECT * FROM achievements WHERE user_id = ? ORDER BY unlocked_at DESC LIMIT 6").all(userId);
-  const notifications = db.prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 12").all(userId);
-  const unreadNotifications = db.prepare("SELECT COUNT(*) as c FROM notifications WHERE user_id = ? AND is_read = 0").get(userId).c;
-  const weaknesses = db.prepare(`
-      SELECT w.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM weaknesses w
-      LEFT JOIN subjects s ON s.id = w.subject_id
-      WHERE w.user_id = ? AND w.status != 'resolved'
-      ORDER BY w.average_score ASC, w.evidence_count DESC
-    `).all(userId);
-  const matRows = db.prepare("SELECT type, COUNT(*) as c FROM materials WHERE user_id = ? AND COALESCE(is_deleted, 0) = 0 GROUP BY type").all(userId);
-  const materialCounts = {
-    pdf: 0,
-    image: 0,
-    note: 0,
-    link: 0,
-    text: 0,
-    document: 0,
-    total: 0
-  };
-  for (const r3 of matRows) {
+  const data = selectJson([
+    {
+      key: "user",
+      sql: "SELECT id, email, full_name, role, created_at FROM users WHERE id = ?",
+      params: [userId],
+      columns: ["id", "email", "full_name", "role", "created_at"]
+    },
+    {
+      key: "profile",
+      sql: `
+        SELECT sp.*, es.code as system_code, es.name_en as system_name_en, es.name_ar as system_name_ar,
+               g.code as grade_code, g.name_en as grade_name_en, g.name_ar as grade_name_ar,
+               ast.name_ar as ats_school_name, ast.provisional as ats_provisional, asp.name_ar as ats_specialization_name
+        FROM student_profiles sp
+        LEFT JOIN educational_systems es ON es.id = sp.educational_system_id
+        LEFT JOIN grades g ON g.id = sp.grade_id
+        LEFT JOIN ats_school_types ast ON ast.id = sp.ats_school_type_id
+        LEFT JOIN ats_specializations asp ON asp.id = sp.ats_specialization_id
+        WHERE sp.user_id = ?
+      `,
+      params: [userId],
+      table: "student_profiles",
+      extraColumns: ["system_code", "system_name_en", "system_name_ar", "grade_code", "grade_name_en", "grade_name_ar", "ats_school_name", "ats_provisional", "ats_specialization_name"]
+    },
+    {
+      key: "subjects",
+      sql: `
+        SELECT s.*, COALESCE(p.completed_tasks, 0) as completed_tasks,
+               COALESCE(p.total_tasks, 0) as total_tasks,
+               COALESCE(p.quizzes_taken, 0) as quizzes_taken,
+               COALESCE(p.avg_quiz_score, 0) as avg_quiz_score
+        FROM subjects s
+        LEFT JOIN progress p ON p.subject_id = s.id AND p.user_id = s.user_id
+        WHERE s.user_id = ? AND COALESCE(s.is_archived, 0) = 0
+        ORDER BY s.id ASC
+      `,
+      params: [userId],
+      table: "subjects",
+      extraColumns: ["completed_tasks", "total_tasks", "quizzes_taken", "avg_quiz_score"]
+    },
+    {
+      key: "todayTasks",
+      sql: `
+        SELECT t.*, s.name as subject_name, s.name_ar as subject_name_ar, s.color as subject_color
+        FROM tasks t
+        LEFT JOIN subjects s ON s.id = t.subject_id
+        WHERE t.user_id = ? AND t.scheduled_date = ?
+        ORDER BY t.start_time ASC
+      `,
+      params: [userId, today],
+      table: "tasks",
+      extraColumns: ["subject_name", "subject_name_ar", "subject_color"]
+    },
+    {
+      key: "weeklyGoals",
+      sql: `
+        SELECT wg.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM weekly_goals wg
+        LEFT JOIN subjects s ON s.id = wg.subject_id
+        WHERE wg.user_id = ?
+        ORDER BY wg.id DESC
+      `,
+      params: [userId],
+      table: "weekly_goals",
+      extraColumns: ["subject_name", "subject_name_ar"]
+    },
+    {
+      key: "latestQuizAttempt",
+      sql: `
+        SELECT qa.*, q.title as quiz_title, q.subject_id, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM quiz_attempts qa
+        JOIN quizzes q ON q.id = qa.quiz_id
+        LEFT JOIN subjects s ON s.id = q.subject_id
+        WHERE qa.user_id = ?
+        ORDER BY qa.completed_at DESC, qa.id DESC
+        LIMIT 1
+      `,
+      params: [userId],
+      table: "quiz_attempts",
+      extraColumns: ["quiz_title", "subject_id", "subject_name", "subject_name_ar"]
+    },
+    {
+      key: "recommendations",
+      sql: `
+        SELECT r.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM ai_recommendations r
+        LEFT JOIN subjects s ON s.id = r.subject_id
+        WHERE r.user_id = ? AND r.status = 'pending'
+        ORDER BY r.id DESC
+        LIMIT 3
+      `,
+      params: [userId],
+      table: "ai_recommendations",
+      extraColumns: ["subject_name", "subject_name_ar"]
+    },
+    {
+      key: "activeQuest",
+      sql: `
+        SELECT sq.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM smart_quests sq
+        LEFT JOIN subjects s ON s.id = sq.subject_id
+        WHERE sq.user_id = ?
+        ORDER BY CASE WHEN sq.status = 'active' THEN 0 ELSE 1 END, sq.id DESC
+        LIMIT 1
+      `,
+      params: [userId],
+      table: "smart_quests",
+      extraColumns: ["subject_name", "subject_name_ar"]
+    },
+    {
+      key: "questMissions",
+      sql: `
+        SELECT * FROM quest_missions
+        WHERE quest_id = (
+          SELECT id FROM smart_quests WHERE user_id = ?
+          ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, id DESC LIMIT 1
+        )
+        ORDER BY step_order ASC
+      `,
+      params: [userId],
+      table: "quest_missions"
+    },
+    {
+      key: "achievements",
+      sql: "SELECT * FROM achievements WHERE user_id = ? ORDER BY unlocked_at DESC LIMIT 6",
+      params: [userId],
+      table: "achievements"
+    },
+    {
+      key: "notifications",
+      sql: "SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 12",
+      params: [userId],
+      table: "notifications"
+    },
+    {
+      key: "weaknesses",
+      sql: `
+        SELECT w.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM weaknesses w
+        LEFT JOIN subjects s ON s.id = w.subject_id
+        WHERE w.user_id = ? AND w.status != 'resolved'
+        ORDER BY w.average_score ASC, w.evidence_count DESC
+      `,
+      params: [userId],
+      table: "weaknesses",
+      extraColumns: ["subject_name", "subject_name_ar"]
+    },
+    {
+      key: "recentQuizScores",
+      sql: `
+        SELECT qa.id, qa.percentage, q.title as quiz_title, qa.completed_at
+        FROM quiz_attempts qa
+        JOIN quizzes q ON q.id = qa.quiz_id
+        WHERE qa.user_id = ?
+        ORDER BY qa.completed_at DESC, qa.id DESC
+        LIMIT 6
+      `,
+      params: [userId],
+      columns: ["id", "percentage", "quiz_title", "completed_at"]
+    },
+    {
+      key: "leaderboard",
+      sql: `
+        SELECT u.id, u.full_name, COALESCE(SUM(p.amount), 0) as total_points
+        FROM users u
+        LEFT JOIN points p ON p.user_id = u.id
+        WHERE COALESCE(u.is_active, 1) = 1
+        GROUP BY u.id
+        HAVING COALESCE(SUM(p.amount), 0) > 0
+        ORDER BY total_points DESC, u.id ASC
+        LIMIT 10
+      `,
+      params: [],
+      columns: ["id", "full_name", "total_points"]
+    },
+    {
+      key: "scalars",
+      sql: `
+        WITH p AS (SELECT ? AS uid, ? AS today)
+        SELECT
+          (SELECT COUNT(*) FROM tasks WHERE user_id = p.uid AND ((status = 'missed') OR (status = 'pending' AND scheduled_date < p.today))) AS overdue,
+          (SELECT COALESCE(SUM(amount), 0) FROM points WHERE user_id = p.uid) AS total_points,
+          (SELECT COUNT(*) FROM notifications WHERE user_id = p.uid AND is_read = 0) AS unread,
+          (SELECT COALESCE(SUM(duration_minutes), 0) FROM study_sessions WHERE user_id = p.uid) AS study_minutes,
+          (SELECT COUNT(*) FROM flashcards WHERE user_id = p.uid AND repetitions > 0) AS flashcards_mastered,
+          (SELECT COUNT(*) FROM tasks WHERE user_id = p.uid AND task_type != 'break') AS total_tasks,
+          (SELECT COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) FROM tasks WHERE user_id = p.uid AND task_type != 'break') AS done_tasks,
+          (SELECT COUNT(*) FROM quiz_attempts WHERE user_id = p.uid) AS quizzes_taken,
+          (SELECT COALESCE(AVG(percentage), 0) FROM quiz_attempts WHERE user_id = p.uid) AS avg_quiz,
+          (SELECT COUNT(*) FROM quest_stage_progress WHERE user_id = p.uid AND status = 'completed') AS quest_stages,
+          (SELECT json_object('title', title, 'mission_kind', mission_kind) FROM quest_board_missions
+             WHERE user_id = p.uid AND status = 'available' ORDER BY id DESC LIMIT 1) AS next_mission,
+          (SELECT json_object('current_streak', current_streak, 'longest_streak', longest_streak, 'last_study_date', last_study_date)
+             FROM streaks WHERE user_id = p.uid) AS streak,
+          (SELECT json_object('selected_character', selected_character, 'total_xp', total_xp, 'level', level, 'gems', gems,
+                              'current_world_id', current_world_id, 'current_stage_id', current_stage_id)
+             FROM quest_profiles WHERE user_id = p.uid) AS quest_profile
+        FROM p
+      `,
+      params: [userId, today],
+      columns: ["overdue", "total_points", "unread", "study_minutes", "flashcards_mastered", "total_tasks", "done_tasks", "quizzes_taken", "avg_quiz", "quest_stages", "next_mission", "streak", "quest_profile"]
+    },
+    {
+      key: "materialTypes",
+      sql: "SELECT type, COUNT(*) as c FROM materials WHERE user_id = ? AND COALESCE(is_deleted, 0) = 0 GROUP BY type",
+      params: [userId],
+      columns: ["type", "c"]
+    },
+    {
+      key: "taskStats",
+      sql: `
+        SELECT subject_id, COUNT(*) as total,
+               SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed
+        FROM tasks
+        WHERE user_id = ? AND task_type != 'break' AND subject_id IS NOT NULL
+        GROUP BY subject_id
+      `,
+      params: [userId],
+      columns: ["subject_id", "total", "completed"]
+    },
+    {
+      key: "quizSubjectStats",
+      sql: `
+        SELECT q.subject_id, COUNT(*) as taken, COALESCE(AVG(qa.percentage), 0) as avg_score
+        FROM quiz_attempts qa
+        JOIN quizzes q ON q.id = qa.quiz_id
+        WHERE qa.user_id = ? AND q.subject_id IS NOT NULL
+        GROUP BY q.subject_id
+      `,
+      params: [userId],
+      columns: ["subject_id", "taken", "avg_score"]
+    }
+  ]);
+  const user = { ...first(data.user) || {} };
+  if (user.email !== void 0) user.role = effectiveRole(String(user.email), String(user.role));
+  const profile = first(data.profile);
+  const subjects = data.subjects || [];
+  const todayTasks = data.todayTasks || [];
+  const weeklyGoals = data.weeklyGoals || [];
+  const scalars = first(data.scalars) || {};
+  const streak = scalars.streak ? JSON.parse(String(scalars.streak)) : { current_streak: 0, longest_streak: 0, last_study_date: null };
+  const overallProgress = computeOverallProgress({
+    subjects,
+    taskRows: data.taskStats || [],
+    quizRows: data.quizSubjectStats || [],
+    globalTask: { total: Number(scalars.total_tasks || 0), completed: Number(scalars.done_tasks || 0) },
+    globalQuiz: { taken: Number(scalars.quizzes_taken || 0), avg_score: Number(scalars.avg_quiz || 0) }
+  });
+  const materialCounts = { pdf: 0, image: 0, note: 0, link: 0, text: 0, document: 0, total: 0 };
+  const materialTypeRows = data.materialTypes || [];
+  for (const r3 of materialTypeRows) {
     const count = Number(r3.c || 0);
     materialCounts.total += count;
     if (r3.type === "pdf") materialCounts.pdf += count;
@@ -154098,39 +154453,27 @@ function getDashboardSnapshot(userId) {
     else materialCounts.document += count;
   }
   const materialsCount = materialCounts.total;
-  const recentQuizScores = db.prepare(`
-      SELECT qa.id, qa.percentage, q.title as quiz_title, qa.completed_at
-      FROM quiz_attempts qa
-      JOIN quizzes q ON q.id = qa.quiz_id
-      WHERE qa.user_id = ?
-      ORDER BY qa.completed_at DESC, qa.id DESC
-      LIMIT 6
-    `).all(userId).reverse();
-  const rawLeaderboard = db.prepare(`
-      SELECT u.id, u.full_name, COALESCE(SUM(p.amount), 0) as total_points
-      FROM users u
-      LEFT JOIN points p ON p.user_id = u.id
-      WHERE COALESCE(u.is_active, 1) = 1
-      GROUP BY u.id
-      HAVING COALESCE(SUM(p.amount), 0) > 0
-      ORDER BY total_points DESC, u.id ASC
-      LIMIT 10
-    `).all();
-  const leaderboard = rawLeaderboard.map((row, idx) => ({
+  const activeGoal = weeklyGoals.find((g2) => g2.status === "active") || weeklyGoals[0] || null;
+  const totalGoalTarget = weeklyGoals.reduce((acc, g2) => acc + Number(g2.target_count || 0), 0);
+  const totalGoalDone = weeklyGoals.reduce((acc, g2) => acc + Number(g2.completed_count || 0), 0);
+  const latestQuizAttempt = first(data.latestQuizAttempt) || null;
+  const weaknesses = data.weaknesses || [];
+  const leaderboard = (data.leaderboard || []).map((row, idx) => ({
     rank: idx + 1,
-    userId: row.id,
+    userId: Number(row.id),
     // Privacy: other students' names are never sent to the dashboard.
-    fullName: row.id === userId ? row.full_name : "",
+    fullName: Number(row.id) === userId ? String(row.full_name || "") : "",
     totalPoints: Number(row.total_points || 0),
-    isCurrentUser: row.id === userId
+    isCurrentUser: Number(row.id) === userId
   }));
+  const overdueCount = Number(scalars.overdue || 0);
   const pendingToday = todayTasks.filter((t6) => t6.status === "pending" || t6.status === "in_progress").length;
   let dynamicMessageEn = "Let's make today another step towards your goals!";
   let dynamicMessageAr = "\u0644\u0646\u062C\u0639\u0644 \u0627\u0644\u064A\u0648\u0645 \u062E\u0637\u0648\u0629 \u062C\u062F\u064A\u062F\u0629 \u0646\u062D\u0648 \u062A\u062D\u0642\u064A\u0642 \u0623\u0647\u062F\u0627\u0641\u0643!";
   if (overdueCount > 0) {
     dynamicMessageEn = `You have ${overdueCount} unfinished task(s) from earlier. Let's adapt your plan smoothly.`;
     dynamicMessageAr = `\u0644\u062F\u064A\u0643 ${overdueCount} \u0645\u0647\u0645\u0629 \u063A\u064A\u0631 \u0645\u0643\u062A\u0645\u0644\u0629 \u0645\u0646 \u0648\u0642\u062A \u0633\u0627\u0628\u0642. \u062F\u0639\u0646\u0627 \u0646\u0639\u064A\u062F \u062A\u0646\u0638\u064A\u0645 \u062E\u0637\u062A\u0643 \u0628\u0645\u0631\u0648\u0646\u0629.`;
-  } else if (weaknesses.length > 0 && latestQuizAttempt?.percentage < 70) {
+  } else if (weaknesses.length > 0 && Number(latestQuizAttempt?.percentage || 0) < 70) {
     const w2 = weaknesses[0];
     dynamicMessageEn = `Your latest quiz highlighted ${w2.topic_name}. A quick 20-minute review will boost your mastery.`;
     dynamicMessageAr = `\u0623\u0638\u0647\u0631 \u0627\u062E\u062A\u0628\u0627\u0631\u0643 \u0627\u0644\u0623\u062E\u064A\u0631 \u062D\u0627\u062C\u0629 \u0644\u0645\u0631\u0627\u062C\u0639\u0629 "${w2.topic_name}". \u062C\u0644\u0633\u0629 \u0645\u0631\u0643\u0632\u0629 \u0644\u0645\u062F\u0629 20 \u062F\u0642\u064A\u0642\u0629 \u0633\u062A\u0631\u0641\u0639 \u0645\u0633\u062A\u0648\u0627\u0643.`;
@@ -154141,39 +154484,28 @@ function getDashboardSnapshot(userId) {
     dynamicMessageEn = "No tasks scheduled for today yet. Add a session or ask AI to plan your day.";
     dynamicMessageAr = "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0647\u0627\u0645 \u0645\u062C\u062F\u0648\u0644\u0629 \u0644\u0644\u064A\u0648\u0645 \u0628\u0639\u062F. \u0623\u0636\u0641 \u0645\u0647\u0645\u0629 \u0623\u0648 \u0627\u0637\u0644\u0628 \u0645\u0646 \u0627\u0644\u0645\u0633\u0627\u0639\u062F \u0627\u0644\u0630\u0643\u064A \u062A\u0646\u0638\u064A\u0645 \u064A\u0648\u0645\u0643.";
   }
-  const qProfile = db.prepare("SELECT selected_character, total_xp, level, gems, current_world_id, current_stage_id FROM quest_profiles WHERE user_id = ?").get(userId);
+  const qProfile = scalars.quest_profile ? JSON.parse(String(scalars.quest_profile)) : void 0;
   const qTotalXp = Number(qProfile?.total_xp || 0);
   const qLevelStats = computeLevelFromXp(qTotalXp);
-  const qLvl = qLevelStats.level;
-  const qRem = qLevelStats.xpIntoLevel;
-  const qNext = qLevelStats.xpNeededForNext;
-  const qCompletedStages = db.prepare("SELECT COUNT(*) as c FROM quest_stage_progress WHERE user_id = ? AND status = 'completed'").get(userId).c;
-  const qNextMission = db.prepare("SELECT title, mission_kind FROM quest_board_missions WHERE user_id = ? AND status = 'available' ORDER BY id DESC LIMIT 1").get(userId);
+  const nextMission = scalars.next_mission ? JSON.parse(String(scalars.next_mission)) : void 0;
   const questSummary = {
-    level: qProfile ? qLvl : 1,
+    level: qProfile ? qLevelStats.level : 1,
     totalXp: qTotalXp,
-    xpIntoLevel: qRem,
-    xpNeededForNext: qNext,
+    xpIntoLevel: qLevelStats.xpIntoLevel,
+    xpNeededForNext: qLevelStats.xpNeededForNext,
     gems: Number(qProfile?.gems || 0),
     selectedCharacter: qProfile?.selected_character || "explorer",
     currentWorldId: Number(qProfile?.current_world_id || 1),
     currentStageId: Number(qProfile?.current_stage_id || 1),
-    completedStages: qCompletedStages,
+    completedStages: Number(scalars.quest_stages || 0),
     totalStages: 12,
-    nextMissionTitle: qNextMission?.title || null,
-    nextMissionKind: qNextMission?.mission_kind || null
+    nextMissionTitle: nextMission?.title || null,
+    nextMissionKind: nextMission?.mission_kind || null
   };
-  const taskTotalsRow = db.prepare(
-    "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as done FROM tasks WHERE user_id = ? AND task_type != 'break'"
-  ).get(userId);
-  const studySessionsMinutesRow = db.prepare("SELECT COALESCE(SUM(duration_minutes), 0) as mins FROM study_sessions WHERE user_id = ?").get(userId);
-  const quizStatsRow = db.prepare("SELECT COUNT(*) as cnt, COALESCE(AVG(percentage), 0) as avg_pct FROM quiz_attempts WHERE user_id = ?").get(userId);
-  const flashcardsMasteredRow = db.prepare("SELECT COUNT(*) as cnt FROM flashcards WHERE user_id = ? AND repetitions > 0").get(userId);
-  const currentUserRank = leaderboard.find((e4) => e4.isCurrentUser)?.rank || null;
+  const quizCountNum = Number(scalars.quizzes_taken || 0);
+  const avgQuizNum = Math.round(Number(scalars.avg_quiz || 0));
   const targetTotal = Math.max(100, Number(profile?.target_score_total || 320));
   const targetGoal = Math.min(targetTotal, Math.max(50, Number(profile?.target_score_goal || 304)));
-  const avgQuizNum = Math.round(Number(quizStatsRow?.avg_pct || 0));
-  const quizCountNum = Number(quizStatsRow?.cnt || 0);
   const effectivePct = quizCountNum > 0 && overallProgress > 0 ? Math.round(avgQuizNum * 0.65 + overallProgress * 0.35) : quizCountNum > 0 ? avgQuizNum : overallProgress;
   const projectedScore320 = effectivePct > 0 ? Math.round(effectivePct / 100 * targetTotal) : 0;
   let nearestExamDaysLeft = null;
@@ -154184,30 +154516,30 @@ function getDashboardSnapshot(userId) {
       const diff = Math.ceil(((/* @__PURE__ */ new Date(`${ex.date}T00:00:00Z`)).getTime() - (/* @__PURE__ */ new Date(`${today}T00:00:00Z`)).getTime()) / 864e5);
       return diff >= 0 ? diff : null;
     }).filter((d2) => d2 !== null);
-    if (futureDiffs.length > 0) {
-      nearestExamDaysLeft = Math.min(...futureDiffs);
-    }
+    if (futureDiffs.length > 0) nearestExamDaysLeft = Math.min(...futureDiffs);
   } catch {
   }
+  const currentUserRank = leaderboard.find((e4) => e4.isCurrentUser)?.rank || null;
+  const activeQuest = first(data.activeQuest);
   return {
     user,
-    profile,
+    profile: profile || null,
     stats: {
       weeklyGoalsDone: totalGoalDone,
       weeklyGoalsTarget: totalGoalTarget || 5,
       activeGoal,
-      currentStreak: streak.current_streak || 0,
-      longestStreak: streak.longest_streak || 0,
-      totalPoints,
+      currentStreak: Number(streak.current_streak || 0),
+      longestStreak: Number(streak.longest_streak || 0),
+      totalPoints: Number(scalars.total_points || 0),
       overallProgress,
       materialsCount,
       overdueCount,
-      completedTasksTotal: Number(taskTotalsRow?.done || 0),
-      totalTasksCount: Number(taskTotalsRow?.total || 0),
-      totalStudyMinutes: Number(studySessionsMinutesRow?.mins || 0),
+      completedTasksTotal: Number(scalars.done_tasks || 0),
+      totalTasksCount: Number(scalars.total_tasks || 0),
+      totalStudyMinutes: Number(scalars.study_minutes || 0),
       quizzesTakenCount: quizCountNum,
       avgQuizScore: avgQuizNum,
-      flashcardsMastered: Number(flashcardsMasteredRow?.cnt || 0),
+      flashcardsMastered: Number(scalars.flashcards_mastered || 0),
       currentUserRank,
       projectedScore320,
       targetScoreGoal: targetGoal,
@@ -154215,18 +154547,18 @@ function getDashboardSnapshot(userId) {
       nearestExamDaysLeft
     },
     materialCounts,
-    recentQuizScores,
+    recentQuizScores: (data.recentQuizScores || []).slice().reverse(),
     leaderboard,
     dynamicMessage: { en: dynamicMessageEn, ar: dynamicMessageAr },
     todayTasks,
     subjects,
-    latestQuizAttempt: latestQuizAttempt || null,
-    activeRecommendations,
-    activeQuest: activeQuest ? { ...activeQuest, missions: questMissions } : null,
+    latestQuizAttempt,
+    activeRecommendations: data.recommendations || [],
+    activeQuest: activeQuest ? { ...activeQuest, missions: data.questMissions || [] } : null,
     questSummary,
-    achievements,
-    notifications,
-    unreadNotifications,
+    achievements: data.achievements || [],
+    notifications: data.notifications || [],
+    unreadNotifications: Number(scalars.unread || 0),
     weaknesses
   };
 }
@@ -154977,7 +155309,7 @@ init_aiProvider();
 init_validation();
 
 // server/http.ts
-import crypto3 from "crypto";
+import crypto4 from "crypto";
 var HttpError = class extends Error {
   constructor(statusCode, message, errorAr, code) {
     super(message);
@@ -155089,7 +155421,7 @@ function structuredLog(level, event, meta = {}) {
 function requestContextMiddleware(req, res, next) {
   const incoming = typeof req.headers["x-request-id"] === "string" ? req.headers["x-request-id"].trim() : "";
   const validIncoming = /^[a-zA-Z0-9_-]{4,64}$/.test(incoming) ? incoming : "";
-  const requestId = validIncoming || crypto3.randomUUID().slice(0, 12);
+  const requestId = validIncoming || crypto4.randomUUID().slice(0, 12);
   req.requestId = requestId;
   res.setHeader("X-Request-Id", requestId);
   const startedAt = Date.now();
@@ -159921,7 +160253,7 @@ function detectExtension(mimeType) {
 }
 
 // node_modules/nodemailer/dist/esm/mime-node/index.js
-import crypto4 from "node:crypto";
+import crypto5 from "node:crypto";
 import fs7 from "node:fs";
 import { PassThrough as PassThrough4, finished as finished3, pipeline as pipeline2 } from "node:stream";
 
@@ -161774,7 +162106,7 @@ var MimeNode = class _MimeNode {
   constructor(contentType, options) {
     this.nodeCounter = 0;
     options = options || {};
-    this.baseBoundary = _stripBoundaryControls(options.baseBoundary || crypto4.randomBytes(8).toString("hex"));
+    this.baseBoundary = _stripBoundaryControls(options.baseBoundary || crypto5.randomBytes(8).toString("hex"));
     this.boundaryPrefix = _stripBoundaryControls(options.boundaryPrefix || "--_NmP");
     this.disableFileAccess = !!options.disableFileAccess;
     this.disableUrlAccess = !!options.disableUrlAccess;
@@ -162960,8 +163292,8 @@ var MimeNode = class _MimeNode {
   _generateMessageId() {
     return "<" + [2, 2, 2, 6].reduce(
       // crux to generate UUID-like random strings
-      (prev, len) => prev + "-" + crypto4.randomBytes(len).toString("hex"),
-      crypto4.randomBytes(4).toString("hex")
+      (prev, len) => prev + "-" + crypto5.randomBytes(len).toString("hex"),
+      crypto5.randomBytes(4).toString("hex")
     ) + "@" + // try to use the domain of the FROM address or fallback to server hostname
     (this.getEnvelope().from || this.hostname || "localhost").split("@").pop() + ">";
   }
@@ -163649,7 +163981,7 @@ var message_parser_default = MessageParser;
 
 // node_modules/nodemailer/dist/esm/dkim/relaxed-body.js
 import { Transform as Transform7 } from "node:stream";
-import crypto5 from "node:crypto";
+import crypto6 from "node:crypto";
 var CHAR_CR = 13;
 var CHAR_LF = 10;
 var CHAR_SPACE = 32;
@@ -163660,7 +163992,7 @@ var RelaxedBody = class extends Transform7 {
   constructor(options) {
     super();
     options = options || {};
-    this.bodyHash = crypto5.createHash(options.hashAlgo || "sha256");
+    this.bodyHash = crypto6.createHash(options.hashAlgo || "sha256");
     this.byteLength = 0;
     this.debug = options.debug;
     this._debugBody = options.debug ? [] : false;
@@ -163770,7 +164102,7 @@ var RelaxedBody = class extends Transform7 {
 var relaxed_body_default = RelaxedBody;
 
 // node_modules/nodemailer/dist/esm/dkim/sign.js
-import crypto6 from "node:crypto";
+import crypto7 from "node:crypto";
 function unsupportedHashAlgoError(hashAlgo) {
   const err = new Error('Unsupported DKIM hash algorithm "' + hashAlgo + '"');
   err.code = ECONFIG;
@@ -163785,7 +164117,7 @@ function sign(headers, hashAlgo, bodyHash, options) {
   canonicalizedHeaderData.headers += "dkim-signature:" + relaxedHeaderLine(dkimHeader);
   let signer;
   try {
-    signer = crypto6.createSign(("rsa-" + hashAlgo).toUpperCase());
+    signer = crypto7.createSign(("rsa-" + hashAlgo).toUpperCase());
   } catch (_E) {
     throw unsupportedHashAlgoError(hashAlgo);
   }
@@ -163852,7 +164184,7 @@ function relaxedHeaderLine(line) {
 import { PassThrough as PassThrough5 } from "node:stream";
 import fs8 from "node:fs";
 import path5 from "node:path";
-import crypto7 from "node:crypto";
+import crypto8 from "node:crypto";
 var DKIM_ALGO = "sha256";
 var MAX_MESSAGE_SIZE = 10 * 1024 * 1024;
 var DKIMSigner = class {
@@ -163865,7 +164197,7 @@ var DKIMSigner = class {
     this.chunks = [];
     this.chunklen = 0;
     this.readPos = 0;
-    this.cachePath = this.cacheDir ? path5.join(this.cacheDir, "message." + Date.now() + "-" + crypto7.randomBytes(14).toString("hex")) : false;
+    this.cachePath = this.cacheDir ? path5.join(this.cacheDir, "message." + Date.now() + "-" + crypto8.randomBytes(14).toString("hex")) : false;
     this.cache = false;
     this.headers = false;
     this.bodyHash = false;
@@ -164503,7 +164835,7 @@ var MailMessage = class {
 // node_modules/nodemailer/dist/esm/mailer/index.js
 import net6 from "node:net";
 import dns2 from "node:dns";
-import crypto8 from "node:crypto";
+import crypto9 from "node:crypto";
 var DEFAULT_MAX_RECIPIENTS = 1e5;
 function isAbortSignal2(value) {
   return typeof value === "object" && value !== null && "aborted" in value && typeof value.addEventListener === "function" && typeof value.removeEventListener === "function";
@@ -164863,7 +165195,7 @@ var Mail = class extends EventEmitter {
       }
       let cidCounter = 0;
       html = (html || "").toString().replace(/(<img\b[^<>]{0,1024} src\s{0,20}=[\s"']{0,20})(data:([^;"'<>\s]{1,255});[^"'>\s]+)/gi, (match2, prefix, dataUri, mimeType) => {
-        const cid = crypto8.randomBytes(10).toString("hex") + "@localhost";
+        const cid = crypto9.randomBytes(10).toString("hex") + "@localhost";
         if (!mail.data.attachments) {
           mail.data.attachments = [];
         }
@@ -164898,7 +165230,7 @@ import { EventEmitter as EventEmitter2 } from "node:events";
 import net7 from "node:net";
 import tls2 from "node:tls";
 import os3 from "node:os";
-import crypto9 from "node:crypto";
+import crypto10 from "node:crypto";
 
 // node_modules/nodemailer/dist/esm/smtp-connection/data-stream.js
 import { Transform as Transform8 } from "node:stream";
@@ -165063,7 +165395,7 @@ function maskAuthCommand(cmd) {
 var SMTPConnection = class extends EventEmitter2 {
   constructor(options) {
     super(options);
-    this.id = crypto9.randomBytes(8).toString("base64").replace(/\W/g, "");
+    this.id = crypto10.randomBytes(8).toString("base64").replace(/\W/g, "");
     this.stage = "init";
     this.options = options || {};
     if (this.options.requireTLS && (this.options.ignoreTLS || this.options.opportunisticTLS)) {
@@ -166419,7 +166751,7 @@ var SMTPConnection = class extends EventEmitter2 {
       return callback(this._formatError("Invalid login sequence while waiting for server challenge string", "EAUTH", str, "AUTH CRAM-MD5"));
     }
     const base64decoded = Buffer.from(challengeMatch[1], "base64").toString("ascii");
-    const hmacMD5 = crypto9.createHmac("md5", this._auth.credentials.pass);
+    const hmacMD5 = crypto10.createHmac("md5", this._auth.credentials.pass);
     hmacMD5.update(base64decoded);
     const prepended = this._auth.credentials.user + " " + hmacMD5.digest("hex");
     this._responseActions.push((str2) => {
@@ -166753,7 +167085,7 @@ var smtp_connection_default = SMTPConnection;
 
 // node_modules/nodemailer/dist/esm/xoauth2/index.js
 import { Stream as Stream4 } from "node:stream";
-import crypto10 from "node:crypto";
+import crypto11 from "node:crypto";
 var XOAuth2 = class extends Stream4 {
   constructor(options, logger) {
     super();
@@ -167076,7 +167408,7 @@ var XOAuth2 = class extends Stream4 {
    */
   jwtSignRS256(payload) {
     const signedPayload = ['{"alg":"RS256","typ":"JWT"}', JSON.stringify(payload)].map((val) => this.toBase64URL(val)).join(".");
-    const signature = crypto10.createSign("RSA-SHA256").update(signedPayload).sign(this.options.privateKey);
+    const signature = crypto11.createSign("RSA-SHA256").update(signedPayload).sign(this.options.privateKey);
     return signedPayload + "." + this.toBase64URL(signature);
   }
 };
@@ -169825,13 +170157,14 @@ async function sendTestEmail(opts) {
 init_validation();
 var authRouter = (0, import_express2.Router)();
 authRouter.get("/taxonomy", (_req, res) => {
-  res.setHeader("Cache-Control", "public, max-age=300");
+  res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
   res.json(getCachedTaxonomy());
 });
 authRouter.get("/auth/config", (_req, res) => {
   const mode = getPlatformSetting("registration_mode", "open") === "invite_only" ? "invite_only" : "open";
   const inviteCode = getPlatformSetting("invite_code", "");
   const mailer = getMailerStatus();
+  res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600");
   res.json({
     registrationMode: mode,
     inviteCodeRequired: mode === "invite_only",
@@ -169893,7 +170226,7 @@ authRouter.post("/auth/signup", rateLimit("auth", 20, 6e4), asyncHandler(async (
   const hash2 = hashPassword(passRes.data);
   const assignedRole = isOwnerEmail2 ? "admin" : "student";
   const requireEmailVerification = isMailerConfigured() && !isOwnerEmail2;
-  const verificationCode = requireEmailVerification ? String(crypto11.randomInt(1e5, 999999)) : null;
+  const verificationCode = requireEmailVerification ? String(crypto12.randomInt(1e5, 999999)) : null;
   const verificationExpires = requireEmailVerification ? new Date(Date.now() + 30 * 60 * 1e3).toISOString() : null;
   let userId = 0;
   const tx = db.transaction(() => {
@@ -170035,7 +170368,7 @@ authRouter.post("/auth/resend-verification", rateLimit("auth", 8, 6e4), asyncHan
     });
     return;
   }
-  const code = String(crypto11.randomInt(1e5, 999999));
+  const code = String(crypto12.randomInt(1e5, 999999));
   const expires = new Date(Date.now() + 30 * 60 * 1e3).toISOString();
   db.prepare("UPDATE users SET verification_code = ?, verification_expires = ? WHERE id = ?").run(code, expires, user.id);
   const mail = await sendVerificationEmail({ to: emailRes.data, fullName: user.full_name, code, lang: "ar" });
@@ -170174,7 +170507,7 @@ authRouter.post("/auth/forgot-password", rateLimit("auth", 10, 6e4), asyncHandle
     });
     return;
   }
-  const resetToken = String(crypto11.randomInt(1e5, 999999));
+  const resetToken = String(crypto12.randomInt(1e5, 999999));
   const expires = new Date(Date.now() + 30 * 60 * 1e3).toISOString();
   db.prepare("UPDATE users SET reset_token = ?, reset_expires = ? WHERE id = ?").run(resetToken, expires, user.id);
   const mailResult = await sendPasswordResetEmail({
@@ -172855,7 +173188,7 @@ async function searchVerifiedEducationalVideos(params) {
 }
 
 // server/materialsService.ts
-import crypto12 from "crypto";
+import crypto13 from "crypto";
 import fs10 from "fs";
 import path6 from "path";
 
@@ -173463,12 +173796,12 @@ ${sourceText.slice(0, 2e4)}`,
 // server/materialsService.ts
 init_validation();
 function computeFileSha256(filePath) {
-  const hash2 = crypto12.createHash("sha256");
+  const hash2 = crypto13.createHash("sha256");
   hash2.update(fs10.readFileSync(filePath));
   return hash2.digest("hex");
 }
 function computeTextSha256(text) {
-  return crypto12.createHash("sha256").update(text, "utf8").digest("hex");
+  return crypto13.createHash("sha256").update(text, "utf8").digest("hex");
 }
 function getUserStorageOverview(userId) {
   const activeRow = db.prepare("SELECT COALESCE(SUM(file_size), 0) as bytes, COUNT(*) as count FROM materials WHERE user_id = ? AND is_deleted = 0").get(userId);
@@ -176805,6 +177138,24 @@ ${sourceBlock}`;
 
 // server/questRoutes.ts
 init_validation();
+
+// server/throttle.ts
+var lastRunAt = /* @__PURE__ */ new Map();
+var MAX_ENTRIES = 5e3;
+function shouldRun(key, minIntervalMs) {
+  const now = Date.now();
+  const last = lastRunAt.get(key) ?? 0;
+  if (now - last < minIntervalMs) return false;
+  if (lastRunAt.size > MAX_ENTRIES) {
+    for (const [k2, at2] of lastRunAt) {
+      if (now - at2 > 10 * 6e4) lastRunAt.delete(k2);
+    }
+  }
+  lastRunAt.set(key, now);
+  return true;
+}
+
+// server/questRoutes.ts
 var questRouter = import_express6.default.Router();
 var QUEST_WORLDS = [
   {
@@ -177305,7 +177656,11 @@ function addSkillEvidenceTx(userId, skillKey, xpGain, evidenceNote) {
     WHERE id = ?
   `).run(totalSkillXp, nextLevel, sanitizeText(evidenceNote, 180), row.id);
 }
-function syncQuestBoardAndProgress(userId) {
+function syncQuestBoardAndProgress(userId, force = false) {
+  if (!force && !shouldRun(`quest-sync:${userId}`, 45e3)) return;
+  syncQuestBoardAndProgressUncached(userId);
+}
+function syncQuestBoardAndProgressUncached(userId) {
   const syncTx = db.transaction(() => {
     getOrCreateQuestProfile(userId);
     const existingMissionRows = db.prepare("SELECT id, mission_key, status FROM quest_board_missions WHERE user_id = ?").all(userId);
@@ -177390,7 +177745,7 @@ function syncQuestBoardAndProgress(userId) {
     const completedTasksTotal = db.prepare("SELECT COUNT(*) as c FROM tasks WHERE user_id = ? AND status = 'completed' AND task_type != 'break'").get(userId).c;
     const weeklyTarget = 3;
     const weeklyKey = `weekly_milestone_tasks_3`;
-    const existingWeekly = db.prepare("SELECT id, status FROM quest_board_missions WHERE user_id = ? AND mission_key = ?").get(userId, weeklyKey);
+    const existingWeekly = missionMap.get(weeklyKey);
     const weeklyDone = completedTasksTotal >= weeklyTarget;
     if (!existingWeekly) {
       db.prepare(`
@@ -177448,13 +177803,14 @@ function syncQuestBoardAndProgress(userId) {
       WHERE ls.user_id = ?
       ORDER BY ls.id DESC LIMIT 3
     `).all(userId);
+    const focusDoneSummaryIds = new Set(
+      db.prepare("SELECT DISTINCT summary_id FROM focus_sessions WHERE user_id = ? AND status = 'completed' AND summary_id IS NOT NULL").all(userId).map((r3) => Number(r3.summary_id))
+    );
     for (const sm of recentSummaries) {
       const sumId = Number(sm.id);
       const mKey = `review_summary_${sumId}`;
-      const existing = db.prepare("SELECT id, status FROM quest_board_missions WHERE user_id = ? AND mission_key = ?").get(userId, mKey);
-      const focusDone = Boolean(
-        db.prepare("SELECT id FROM focus_sessions WHERE user_id = ? AND summary_id = ? AND status = 'completed' LIMIT 1").get(userId, sumId)
-      );
+      const existing = missionMap.get(mKey);
+      const focusDone = focusDoneSummaryIds.has(sumId);
       if (!existing) {
         db.prepare(`
         INSERT INTO quest_board_missions (
@@ -177531,6 +177887,11 @@ function syncQuestBoardAndProgress(userId) {
       WHERE qa.user_id = ? AND COALESCE(qa.attempt_status, 'completed') = 'completed'
       ORDER BY qa.id DESC LIMIT 4
     `).all(userId);
+    const improvedQuizIds = new Set(
+      db.prepare(
+        "SELECT DISTINCT quiz_id FROM quiz_attempts WHERE user_id = ? AND percentage >= 80 AND COALESCE(attempt_status, 'completed') = 'completed'"
+      ).all(userId).map((r3) => Number(r3.quiz_id))
+    );
     for (const qa2 of recentQuizzes) {
       const refTag = `Quiz Attempt #${qa2.attempt_id}`;
       if (!loggedRefSet.has(refTag)) {
@@ -177554,10 +177915,8 @@ function syncQuestBoardAndProgress(userId) {
       }
       if (qa2.percentage < 80) {
         const improveKey = `improve_quiz_${qa2.quiz_id}`;
-        const existingImp = db.prepare("SELECT id, status FROM quest_board_missions WHERE user_id = ? AND mission_key = ?").get(userId, improveKey);
-        const laterBetter = db.prepare(
-          "SELECT id FROM quiz_attempts WHERE user_id = ? AND quiz_id = ? AND percentage >= 80 AND COALESCE(attempt_status, 'completed') = 'completed' LIMIT 1"
-        ).get(userId, qa2.quiz_id);
+        const existingImp = missionMap.get(improveKey);
+        const laterBetter = improvedQuizIds.has(Number(qa2.quiz_id));
         if (!existingImp) {
           db.prepare(`
           INSERT INTO quest_board_missions (
@@ -177790,7 +178149,7 @@ function buildQuestOverview(userId, bypassCache = false) {
     const cached = getCachedQuestOverview(userId);
     if (cached) return cached;
   }
-  syncQuestBoardAndProgress(userId);
+  syncQuestBoardAndProgress(userId, bypassCache);
   const profileRow = db.prepare("SELECT * FROM quest_profiles WHERE user_id = ?").get(userId);
   const levelStats = computeLevelFromXp(Number(profileRow.total_xp || 0));
   const stageRows = db.prepare("SELECT * FROM quest_stage_progress WHERE user_id = ? ORDER BY stage_id ASC").all(userId);
@@ -178496,6 +178855,7 @@ platformRouter.get("/ai/status", (_req, res) => {
   res.json({ aiStatus: getAiProviderStatus() });
 });
 platformRouter.get("/public/branding", (_req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400");
   res.json({ branding: getPublicBranding() });
 });
 platformRouter.post("/ai/retry-reset", requireAuth, (_req, res) => {
@@ -179025,7 +179385,7 @@ platformRouter.patch("/notifications/read-all", requireAuth, (req, res) => {
 // server/materialsRoutes.ts
 var import_express8 = __toESM(require_express2(), 1);
 var import_multer = __toESM(require_multer(), 1);
-import crypto13 from "crypto";
+import crypto14 from "crypto";
 import fs11 from "fs";
 import path7 from "path";
 
@@ -179128,7 +179488,7 @@ var materialUpload = (0, import_multer.default)({
     destination: (_req, _file, cb) => cb(null, uploadsDir),
     filename: (_req, file, cb) => {
       const ext = path7.extname(file.originalname).toLowerCase().slice(0, 10);
-      cb(null, `${Date.now()}-${crypto13.randomBytes(8).toString("hex")}${ext}`);
+      cb(null, `${Date.now()}-${crypto14.randomBytes(8).toString("hex")}${ext}`);
     }
   }),
   limits: { fileSize: MAX_UPLOAD_BYTES },
@@ -183738,9 +184098,9 @@ studyHubRouter.get("/study-hub/overview", requireAuth, (req, res) => {
     const mineList = challenges.filter((c2) => mine.has(String(c2.subject_name || "").toLowerCase()));
     if (mineList.length > 0) {
       const dayIdx = Math.floor(Date.now() / 864e5) % mineList.length;
-      const first = mineList[dayIdx];
-      const rest = challenges.filter((c2) => c2 !== first);
-      challenges.splice(0, challenges.length, first, ...rest);
+      const first2 = mineList[dayIdx];
+      const rest = challenges.filter((c2) => c2 !== first2);
+      challenges.splice(0, challenges.length, first2, ...rest);
     }
   } catch {
   }
@@ -185860,7 +186220,7 @@ flashcardsRouter.post("/flashcards/starter-pack", requireAuth, (req, res) => {
 
 // server/adminRoutes.ts
 var import_express13 = __toESM(require_express2(), 1);
-import crypto14 from "crypto";
+import crypto15 from "crypto";
 import fs12 from "fs";
 import path8 from "path";
 import zlib4 from "zlib";
@@ -186295,7 +186655,7 @@ adminRouter.post("/admin/students/:id/reset-password", asyncHandler(async (req, 
       });
       return;
     }
-    const resetToken = String(crypto14.randomInt(1e5, 999999));
+    const resetToken = String(crypto15.randomInt(1e5, 999999));
     const expires = new Date(Date.now() + 30 * 60 * 1e3).toISOString();
     db.prepare("UPDATE users SET reset_token = ?, reset_expires = ? WHERE id = ?").run(resetToken, expires, id);
     const mail = await sendPasswordResetEmail({
@@ -188674,44 +189034,22 @@ creativeStudioRouter.post("/creative/time-machine/:id/complete", requireAuth, (r
 // server.ts
 init_aiProvider();
 var IS_VERCEL = !!process.env.VERCEL;
-var SCHEMA_VERSION = 1;
+var SCHEMA_VERSION = 2;
 var schemaReady = false;
 if (USING_TURSO) {
-  try {
-    const row = db.pragma("user_version");
-    schemaReady = Number(row?.[0]?.user_version || 0) >= SCHEMA_VERSION;
-  } catch {
-    schemaReady = false;
-  }
+  schemaReady = getSchemaVersion() >= SCHEMA_VERSION;
 }
 if (!schemaReady) {
   initializeDatabase();
-  if (USING_TURSO) {
-    try {
-      db.pragma(`user_version = ${SCHEMA_VERSION}`);
-    } catch {
-    }
-  }
+  if (USING_TURSO) markSchemaReady(SCHEMA_VERSION);
 }
 seedOwnerAccountFromEnv(hashPassword);
 if (!isAiConfigured()) {
   console.warn(`[ai] AI is OFF: AI_PROVIDER=${getActiveAiProvider()} has no valid key. Add GEMINI_API_KEY to the server environment (.env) and restart.`);
 }
 logAiKeyShape();
-purgeExpiredSessions();
+if (!IS_VERCEL || Math.random() < 0.1) purgeExpiredSessions();
 var app = (0, import_express16.default)();
-var lastDbSync = Date.now();
-app.use((_req, _res, next) => {
-  if (USING_TURSO && Date.now() - lastDbSync > 3e3) {
-    lastDbSync = Date.now();
-    try {
-      db.sync();
-    } catch (e4) {
-      console.warn("[db] sync failed:", e4 instanceof Error ? e4.message : e4);
-    }
-  }
-  next();
-});
 var PORT = Number(process.env.PORT) || 3e3;
 var IS_PROD = process.env.NODE_ENV === "production" || process.argv.includes("--prod");
 app.disable("x-powered-by");
@@ -188844,6 +189182,27 @@ app.use((req, res, next) => {
   next();
 });
 app.use(requestContextMiddleware);
+app.use((req, res, next) => {
+  if (!req.path.startsWith("/api")) {
+    next();
+    return;
+  }
+  const startedAt = Date.now();
+  const stats = { queries: 0, dbMs: 0 };
+  const originalEnd = res.end.bind(res);
+  res.end = (...args) => {
+    if (!res.headersSent) {
+      res.setHeader("X-DB-Queries", String(stats.queries));
+      res.setHeader("X-DB-Queries-Instance", String(instanceQueries()));
+      res.setHeader(
+        "Server-Timing",
+        `db;dur=${stats.dbMs};desc="${stats.queries} queries", app;dur=${Date.now() - startedAt}`
+      );
+    }
+    return originalEnd(...args);
+  };
+  runWithDbStats(stats, () => next());
+});
 app.use(import_express16.default.json({ limit: "15mb" }));
 app.use((0, import_cookie_parser.default)());
 app.use("/api", authRouter);

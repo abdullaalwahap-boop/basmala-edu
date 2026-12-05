@@ -2,6 +2,8 @@ import { db, effectiveRole } from './db.ts';
 import { computeLevelFromXp } from './levels.ts';
 import { minutesToTime, timeToMinutes } from './validation.ts';
 import { invalidateUserOverviewCaches } from './overviewCache.ts';
+import { selectJson, first } from './dbJson.ts';
+import { computeOverallProgress } from './dashboardProgress.ts';
 
 const SUBJECT_COLORS = ['#6D28D9', '#2563EB', '#0D9488', '#D97706', '#DB2777', '#4F46E5'];
 
@@ -158,6 +160,21 @@ export function recalculateStudentState(userId: number): { overallProgress: numb
     const taskMap = new Map(taskRows.map((r) => [r.subject_id, r]));
     const quizMap = new Map(quizRows.map((r) => [r.subject_id, r]));
 
+    // Read the stored progress once and write only what changed. This function runs on
+    // many read paths; before, every call rewrote one row per subject even when nothing
+    // had moved, which cost a Turso round trip (a write) per subject per page view.
+    const storedRows = db
+      .prepare('SELECT subject_id, completed_tasks, total_tasks, quizzes_taken, avg_quiz_score, mastery_percent FROM progress WHERE user_id = ?')
+      .all(userId) as Array<{
+      subject_id: number;
+      completed_tasks: number;
+      total_tasks: number;
+      quizzes_taken: number;
+      avg_quiz_score: number;
+      mastery_percent: number;
+    }>;
+    const storedMap = new Map(storedRows.map((r) => [Number(r.subject_id), r]));
+
     const upsertProgress = db.prepare(`
       INSERT INTO progress (user_id, subject_id, completed_tasks, total_tasks, quizzes_taken, avg_quiz_score, mastery_percent, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
@@ -191,7 +208,17 @@ export function recalculateStudentState(userId: number): { overallProgress: numb
           mastery = avgQuiz;
         }
 
-        upsertProgress.run(userId, subj.id, completedTasks, totalTasks, quizzesTaken, avgQuiz, mastery);
+        const stored = storedMap.get(Number(subj.id));
+        const unchanged =
+          stored &&
+          Number(stored.completed_tasks || 0) === completedTasks &&
+          Number(stored.total_tasks || 0) === totalTasks &&
+          Number(stored.quizzes_taken || 0) === quizzesTaken &&
+          Number(stored.avg_quiz_score || 0) === avgQuiz &&
+          Number(stored.mastery_percent || 0) === mastery;
+        if (!unchanged) {
+          upsertProgress.run(userId, subj.id, completedTasks, totalTasks, quizzesTaken, avgQuiz, mastery);
+        }
         if (subj.progress_percent !== mastery) {
           updateSubjectPct.run(mastery, subj.id, userId);
         }
@@ -1266,156 +1293,262 @@ export function reseedSubjectsForSystemChange(
 
 export function getDashboardSnapshot(userId: number) {
   const today = todayIso();
-  const overallProgress = recalculateStudentState(userId).overallProgress;
 
-  const user = db.prepare('SELECT id, email, full_name, role, created_at FROM users WHERE id = ?').get(userId) as Record<
-    string,
-    unknown
-  >;
-  user.role = effectiveRole(String(user.email), String(user.role));
-  const profile = db
-    .prepare(`
-      SELECT sp.*, es.code as system_code, es.name_en as system_name_en, es.name_ar as system_name_ar,
-             g.code as grade_code, g.name_en as grade_name_en, g.name_ar as grade_name_ar,
-             ast.name_ar as ats_school_name, ast.provisional as ats_provisional, asp.name_ar as ats_specialization_name
-      FROM student_profiles sp
-      LEFT JOIN educational_systems es ON es.id = sp.educational_system_id
-      LEFT JOIN grades g ON g.id = sp.grade_id
-      LEFT JOIN ats_school_types ast ON ast.id = sp.ats_school_type_id
-      LEFT JOIN ats_specializations asp ON asp.id = sp.ats_specialization_id
-      WHERE sp.user_id = ?
-    `)
-    .get(userId) as Record<string, unknown>;
+  // One statement, one round trip: every list plus the scalar counters.
+  const data = selectJson([
+    {
+      key: 'user',
+      sql: 'SELECT id, email, full_name, role, created_at FROM users WHERE id = ?',
+      params: [userId],
+      columns: ['id', 'email', 'full_name', 'role', 'created_at'],
+    },
+    {
+      key: 'profile',
+      sql: `
+        SELECT sp.*, es.code as system_code, es.name_en as system_name_en, es.name_ar as system_name_ar,
+               g.code as grade_code, g.name_en as grade_name_en, g.name_ar as grade_name_ar,
+               ast.name_ar as ats_school_name, ast.provisional as ats_provisional, asp.name_ar as ats_specialization_name
+        FROM student_profiles sp
+        LEFT JOIN educational_systems es ON es.id = sp.educational_system_id
+        LEFT JOIN grades g ON g.id = sp.grade_id
+        LEFT JOIN ats_school_types ast ON ast.id = sp.ats_school_type_id
+        LEFT JOIN ats_specializations asp ON asp.id = sp.ats_specialization_id
+        WHERE sp.user_id = ?
+      `,
+      params: [userId],
+      table: 'student_profiles',
+      extraColumns: ['system_code', 'system_name_en', 'system_name_ar', 'grade_code', 'grade_name_en', 'grade_name_ar', 'ats_school_name', 'ats_provisional', 'ats_specialization_name'],
+    },
+    {
+      key: 'subjects',
+      sql: `
+        SELECT s.*, COALESCE(p.completed_tasks, 0) as completed_tasks,
+               COALESCE(p.total_tasks, 0) as total_tasks,
+               COALESCE(p.quizzes_taken, 0) as quizzes_taken,
+               COALESCE(p.avg_quiz_score, 0) as avg_quiz_score
+        FROM subjects s
+        LEFT JOIN progress p ON p.subject_id = s.id AND p.user_id = s.user_id
+        WHERE s.user_id = ? AND COALESCE(s.is_archived, 0) = 0
+        ORDER BY s.id ASC
+      `,
+      params: [userId],
+      table: 'subjects',
+      extraColumns: ['completed_tasks', 'total_tasks', 'quizzes_taken', 'avg_quiz_score'],
+    },
+    {
+      key: 'todayTasks',
+      sql: `
+        SELECT t.*, s.name as subject_name, s.name_ar as subject_name_ar, s.color as subject_color
+        FROM tasks t
+        LEFT JOIN subjects s ON s.id = t.subject_id
+        WHERE t.user_id = ? AND t.scheduled_date = ?
+        ORDER BY t.start_time ASC
+      `,
+      params: [userId, today],
+      table: 'tasks',
+      extraColumns: ['subject_name', 'subject_name_ar', 'subject_color'],
+    },
+    {
+      key: 'weeklyGoals',
+      sql: `
+        SELECT wg.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM weekly_goals wg
+        LEFT JOIN subjects s ON s.id = wg.subject_id
+        WHERE wg.user_id = ?
+        ORDER BY wg.id DESC
+      `,
+      params: [userId],
+      table: 'weekly_goals',
+      extraColumns: ['subject_name', 'subject_name_ar'],
+    },
+    {
+      key: 'latestQuizAttempt',
+      sql: `
+        SELECT qa.*, q.title as quiz_title, q.subject_id, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM quiz_attempts qa
+        JOIN quizzes q ON q.id = qa.quiz_id
+        LEFT JOIN subjects s ON s.id = q.subject_id
+        WHERE qa.user_id = ?
+        ORDER BY qa.completed_at DESC, qa.id DESC
+        LIMIT 1
+      `,
+      params: [userId],
+      table: 'quiz_attempts',
+      extraColumns: ['quiz_title', 'subject_id', 'subject_name', 'subject_name_ar'],
+    },
+    {
+      key: 'recommendations',
+      sql: `
+        SELECT r.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM ai_recommendations r
+        LEFT JOIN subjects s ON s.id = r.subject_id
+        WHERE r.user_id = ? AND r.status = 'pending'
+        ORDER BY r.id DESC
+        LIMIT 3
+      `,
+      params: [userId],
+      table: 'ai_recommendations',
+      extraColumns: ['subject_name', 'subject_name_ar'],
+    },
+    {
+      key: 'activeQuest',
+      sql: `
+        SELECT sq.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM smart_quests sq
+        LEFT JOIN subjects s ON s.id = sq.subject_id
+        WHERE sq.user_id = ?
+        ORDER BY CASE WHEN sq.status = 'active' THEN 0 ELSE 1 END, sq.id DESC
+        LIMIT 1
+      `,
+      params: [userId],
+      table: 'smart_quests',
+      extraColumns: ['subject_name', 'subject_name_ar'],
+    },
+    {
+      key: 'questMissions',
+      sql: `
+        SELECT * FROM quest_missions
+        WHERE quest_id = (
+          SELECT id FROM smart_quests WHERE user_id = ?
+          ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, id DESC LIMIT 1
+        )
+        ORDER BY step_order ASC
+      `,
+      params: [userId],
+      table: 'quest_missions',
+    },
+    {
+      key: 'achievements',
+      sql: 'SELECT * FROM achievements WHERE user_id = ? ORDER BY unlocked_at DESC LIMIT 6',
+      params: [userId],
+      table: 'achievements',
+    },
+    {
+      key: 'notifications',
+      sql: 'SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 12',
+      params: [userId],
+      table: 'notifications',
+    },
+    {
+      key: 'weaknesses',
+      sql: `
+        SELECT w.*, s.name as subject_name, s.name_ar as subject_name_ar
+        FROM weaknesses w
+        LEFT JOIN subjects s ON s.id = w.subject_id
+        WHERE w.user_id = ? AND w.status != 'resolved'
+        ORDER BY w.average_score ASC, w.evidence_count DESC
+      `,
+      params: [userId],
+      table: 'weaknesses',
+      extraColumns: ['subject_name', 'subject_name_ar'],
+    },
+    {
+      key: 'recentQuizScores',
+      sql: `
+        SELECT qa.id, qa.percentage, q.title as quiz_title, qa.completed_at
+        FROM quiz_attempts qa
+        JOIN quizzes q ON q.id = qa.quiz_id
+        WHERE qa.user_id = ?
+        ORDER BY qa.completed_at DESC, qa.id DESC
+        LIMIT 6
+      `,
+      params: [userId],
+      columns: ['id', 'percentage', 'quiz_title', 'completed_at'],
+    },
+    {
+      key: 'leaderboard',
+      sql: `
+        SELECT u.id, u.full_name, COALESCE(SUM(p.amount), 0) as total_points
+        FROM users u
+        LEFT JOIN points p ON p.user_id = u.id
+        WHERE COALESCE(u.is_active, 1) = 1
+        GROUP BY u.id
+        HAVING COALESCE(SUM(p.amount), 0) > 0
+        ORDER BY total_points DESC, u.id ASC
+        LIMIT 10
+      `,
+      params: [],
+      columns: ['id', 'full_name', 'total_points'],
+    },
+    {
+      key: 'scalars',
+      sql: `
+        WITH p AS (SELECT ? AS uid, ? AS today)
+        SELECT
+          (SELECT COUNT(*) FROM tasks WHERE user_id = p.uid AND ((status = 'missed') OR (status = 'pending' AND scheduled_date < p.today))) AS overdue,
+          (SELECT COALESCE(SUM(amount), 0) FROM points WHERE user_id = p.uid) AS total_points,
+          (SELECT COUNT(*) FROM notifications WHERE user_id = p.uid AND is_read = 0) AS unread,
+          (SELECT COALESCE(SUM(duration_minutes), 0) FROM study_sessions WHERE user_id = p.uid) AS study_minutes,
+          (SELECT COUNT(*) FROM flashcards WHERE user_id = p.uid AND repetitions > 0) AS flashcards_mastered,
+          (SELECT COUNT(*) FROM tasks WHERE user_id = p.uid AND task_type != 'break') AS total_tasks,
+          (SELECT COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) FROM tasks WHERE user_id = p.uid AND task_type != 'break') AS done_tasks,
+          (SELECT COUNT(*) FROM quiz_attempts WHERE user_id = p.uid) AS quizzes_taken,
+          (SELECT COALESCE(AVG(percentage), 0) FROM quiz_attempts WHERE user_id = p.uid) AS avg_quiz,
+          (SELECT COUNT(*) FROM quest_stage_progress WHERE user_id = p.uid AND status = 'completed') AS quest_stages,
+          (SELECT json_object('title', title, 'mission_kind', mission_kind) FROM quest_board_missions
+             WHERE user_id = p.uid AND status = 'available' ORDER BY id DESC LIMIT 1) AS next_mission,
+          (SELECT json_object('current_streak', current_streak, 'longest_streak', longest_streak, 'last_study_date', last_study_date)
+             FROM streaks WHERE user_id = p.uid) AS streak,
+          (SELECT json_object('selected_character', selected_character, 'total_xp', total_xp, 'level', level, 'gems', gems,
+                              'current_world_id', current_world_id, 'current_stage_id', current_stage_id)
+             FROM quest_profiles WHERE user_id = p.uid) AS quest_profile
+        FROM p
+      `,
+      params: [userId, today],
+      columns: ['overdue', 'total_points', 'unread', 'study_minutes', 'flashcards_mastered', 'total_tasks', 'done_tasks', 'quizzes_taken', 'avg_quiz', 'quest_stages', 'next_mission', 'streak', 'quest_profile'],
+    },
+    {
+      key: 'materialTypes',
+      sql: 'SELECT type, COUNT(*) as c FROM materials WHERE user_id = ? AND COALESCE(is_deleted, 0) = 0 GROUP BY type',
+      params: [userId],
+      columns: ['type', 'c'],
+    },
+    {
+      key: 'taskStats',
+      sql: `
+        SELECT subject_id, COUNT(*) as total,
+               SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed
+        FROM tasks
+        WHERE user_id = ? AND task_type != 'break' AND subject_id IS NOT NULL
+        GROUP BY subject_id
+      `,
+      params: [userId],
+      columns: ['subject_id', 'total', 'completed'],
+    },
+    {
+      key: 'quizSubjectStats',
+      sql: `
+        SELECT q.subject_id, COUNT(*) as taken, COALESCE(AVG(qa.percentage), 0) as avg_score
+        FROM quiz_attempts qa
+        JOIN quizzes q ON q.id = qa.quiz_id
+        WHERE qa.user_id = ? AND q.subject_id IS NOT NULL
+        GROUP BY q.subject_id
+      `,
+      params: [userId],
+      columns: ['subject_id', 'taken', 'avg_score'],
+    },
+  ]);
 
-  const subjects = db
-    .prepare(`
-      SELECT s.*, COALESCE(p.completed_tasks, 0) as completed_tasks,
-             COALESCE(p.total_tasks, 0) as total_tasks,
-             COALESCE(p.quizzes_taken, 0) as quizzes_taken,
-             COALESCE(p.avg_quiz_score, 0) as avg_quiz_score
-      FROM subjects s
-      LEFT JOIN progress p ON p.subject_id = s.id AND p.user_id = s.user_id
-      WHERE s.user_id = ? AND COALESCE(s.is_archived, 0) = 0
-      ORDER BY s.id ASC
-    `)
-    .all(userId);
+  const user = { ...(first(data.user) || {}) } as Record<string, unknown>;
+  if (user.email !== undefined) user.role = effectiveRole(String(user.email), String(user.role));
+  const profile = first(data.profile);
+  const subjects = data.subjects || [];
+  const todayTasks = data.todayTasks || [];
+  const weeklyGoals = data.weeklyGoals || [];
+  const scalars = (first(data.scalars) || {}) as Record<string, unknown>;
+  const streak = scalars.streak ? (JSON.parse(String(scalars.streak)) as Record<string, unknown>) : { current_streak: 0, longest_streak: 0, last_study_date: null };
 
-  const todayTasks = db
-    .prepare(`
-      SELECT t.*, s.name as subject_name, s.name_ar as subject_name_ar, s.color as subject_color
-      FROM tasks t
-      LEFT JOIN subjects s ON s.id = t.subject_id
-      WHERE t.user_id = ? AND t.scheduled_date = ?
-      ORDER BY t.start_time ASC
-    `)
-    .all(userId, today) as Array<Record<string, unknown>>;
+  const overallProgress = computeOverallProgress({
+    subjects: subjects as Array<{ id: number; progress_percent?: number | null }>,
+    taskRows: (data.taskStats || []) as Array<{ subject_id: number; total: number; completed: number }>,
+    quizRows: (data.quizSubjectStats || []) as Array<{ subject_id: number; taken: number; avg_score: number }>,
+    globalTask: { total: Number(scalars.total_tasks || 0), completed: Number(scalars.done_tasks || 0) },
+    globalQuiz: { taken: Number(scalars.quizzes_taken || 0), avg_score: Number(scalars.avg_quiz || 0) },
+  });
 
-  const overdueCount = (
-    db
-      .prepare("SELECT COUNT(*) as c FROM tasks WHERE user_id = ? AND ((status = 'missed') OR (status = 'pending' AND scheduled_date < ?))")
-      .get(userId, today) as { c: number }
-  ).c;
-
-  const weeklyGoals = db
-    .prepare(`
-      SELECT wg.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM weekly_goals wg
-      LEFT JOIN subjects s ON s.id = wg.subject_id
-      WHERE wg.user_id = ?
-      ORDER BY wg.id DESC
-    `)
-    .all(userId) as Array<Record<string, unknown>>;
-
-  const activeGoal = weeklyGoals.find((g) => g.status === 'active') || weeklyGoals[0] || null;
-  const totalGoalTarget = weeklyGoals.reduce((acc, g) => acc + Number(g.target_count || 0), 0);
-  const totalGoalDone = weeklyGoals.reduce((acc, g) => acc + Number(g.completed_count || 0), 0);
-
-  const streak = db.prepare('SELECT * FROM streaks WHERE user_id = ?').get(userId) || {
-    current_streak: 0,
-    longest_streak: 0,
-    last_study_date: null,
-  };
-
-  const totalPoints = (
-    db.prepare('SELECT COALESCE(SUM(amount), 0) as total FROM points WHERE user_id = ?').get(userId) as { total: number }
-  ).total;
-
-  const latestQuizAttempt = db
-    .prepare(`
-      SELECT qa.*, q.title as quiz_title, q.subject_id, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM quiz_attempts qa
-      JOIN quizzes q ON q.id = qa.quiz_id
-      LEFT JOIN subjects s ON s.id = q.subject_id
-      WHERE qa.user_id = ?
-      ORDER BY qa.completed_at DESC, qa.id DESC
-      LIMIT 1
-    `)
-    .get(userId) as Record<string, unknown> | undefined;
-
-  const activeRecommendations = db
-    .prepare(`
-      SELECT r.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM ai_recommendations r
-      LEFT JOIN subjects s ON s.id = r.subject_id
-      WHERE r.user_id = ? AND r.status = 'pending'
-      ORDER BY r.id DESC
-      LIMIT 3
-    `)
-    .all(userId);
-
-  const activeQuest = db
-    .prepare(`
-      SELECT sq.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM smart_quests sq
-      LEFT JOIN subjects s ON s.id = sq.subject_id
-      WHERE sq.user_id = ?
-      ORDER BY CASE WHEN sq.status = 'active' THEN 0 ELSE 1 END, sq.id DESC
-      LIMIT 1
-    `)
-    .get(userId) as Record<string, unknown> | undefined;
-
-  const questMissions = activeQuest
-    ? db
-        .prepare('SELECT * FROM quest_missions WHERE quest_id = ? ORDER BY step_order ASC')
-        .all(activeQuest.id)
-    : [];
-
-  const achievements = db
-    .prepare('SELECT * FROM achievements WHERE user_id = ? ORDER BY unlocked_at DESC LIMIT 6')
-    .all(userId);
-
-  const notifications = db
-    .prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 12')
-    .all(userId);
-
-  const unreadNotifications = (
-    db.prepare('SELECT COUNT(*) as c FROM notifications WHERE user_id = ? AND is_read = 0').get(userId) as { c: number }
-  ).c;
-
-  const weaknesses = db
-    .prepare(`
-      SELECT w.*, s.name as subject_name, s.name_ar as subject_name_ar
-      FROM weaknesses w
-      LEFT JOIN subjects s ON s.id = w.subject_id
-      WHERE w.user_id = ? AND w.status != 'resolved'
-      ORDER BY w.average_score ASC, w.evidence_count DESC
-    `)
-    .all(userId);
-
-  const matRows = db
-    .prepare('SELECT type, COUNT(*) as c FROM materials WHERE user_id = ? AND COALESCE(is_deleted, 0) = 0 GROUP BY type')
-    .all(userId) as Array<{ type: string; c: number }>;
-
-  const materialCounts = {
-    pdf: 0,
-    image: 0,
-    note: 0,
-    link: 0,
-    text: 0,
-    document: 0,
-    total: 0,
-  };
-  for (const r of matRows) {
+  const materialCounts = { pdf: 0, image: 0, note: 0, link: 0, text: 0, document: 0, total: 0 };
+  const materialTypeRows = (data.materialTypes || []) as Array<{ type: string; c: number }>;
+  for (const r of materialTypeRows) {
     const count = Number(r.c || 0);
     materialCounts.total += count;
     if (r.type === 'pdf') materialCounts.pdf += count;
@@ -1427,41 +1560,23 @@ export function getDashboardSnapshot(userId: number) {
   }
   const materialsCount = materialCounts.total;
 
-  const recentQuizScores = db
-    .prepare(`
-      SELECT qa.id, qa.percentage, q.title as quiz_title, qa.completed_at
-      FROM quiz_attempts qa
-      JOIN quizzes q ON q.id = qa.quiz_id
-      WHERE qa.user_id = ?
-      ORDER BY qa.completed_at DESC, qa.id DESC
-      LIMIT 6
-    `)
-    .all(userId)
-    .reverse();
+  const activeGoal = weeklyGoals.find((g) => g.status === 'active') || weeklyGoals[0] || null;
+  const totalGoalTarget = weeklyGoals.reduce((acc, g) => acc + Number(g.target_count || 0), 0);
+  const totalGoalDone = weeklyGoals.reduce((acc, g) => acc + Number(g.completed_count || 0), 0);
 
-  const rawLeaderboard = db
-    .prepare(`
-      SELECT u.id, u.full_name, COALESCE(SUM(p.amount), 0) as total_points
-      FROM users u
-      LEFT JOIN points p ON p.user_id = u.id
-      WHERE COALESCE(u.is_active, 1) = 1
-      GROUP BY u.id
-      HAVING COALESCE(SUM(p.amount), 0) > 0
-      ORDER BY total_points DESC, u.id ASC
-      LIMIT 10
-    `)
-    .all() as Array<{ id: number; full_name: string; total_points: number }>;
-
-  const leaderboard = rawLeaderboard.map((row, idx) => ({
+  const latestQuizAttempt = first(data.latestQuizAttempt) || null;
+  const weaknesses = data.weaknesses || [];
+  const leaderboard = (data.leaderboard || []).map((row, idx) => ({
     rank: idx + 1,
-    userId: row.id,
+    userId: Number(row.id),
     // Privacy: other students' names are never sent to the dashboard.
-    fullName: row.id === userId ? row.full_name : '',
+    fullName: Number(row.id) === userId ? String(row.full_name || '') : '',
     totalPoints: Number(row.total_points || 0),
-    isCurrentUser: row.id === userId,
+    isCurrentUser: Number(row.id) === userId,
   }));
 
   // Dynamic intelligent dashboard header message based on real data
+  const overdueCount = Number(scalars.overdue || 0);
   const pendingToday = todayTasks.filter((t) => t.status === 'pending' || t.status === 'in_progress').length;
   let dynamicMessageEn = "Let's make today another step towards your goals!";
   let dynamicMessageAr = 'لنجعل اليوم خطوة جديدة نحو تحقيق أهدافك!';
@@ -1469,7 +1584,7 @@ export function getDashboardSnapshot(userId: number) {
   if (overdueCount > 0) {
     dynamicMessageEn = `You have ${overdueCount} unfinished task(s) from earlier. Let's adapt your plan smoothly.`;
     dynamicMessageAr = `لديك ${overdueCount} مهمة غير مكتملة من وقت سابق. دعنا نعيد تنظيم خطتك بمرونة.`;
-  } else if (weaknesses.length > 0 && (latestQuizAttempt?.percentage as number) < 70) {
+  } else if (weaknesses.length > 0 && Number((latestQuizAttempt as Record<string, unknown> | null)?.percentage || 0) < 70) {
     const w = weaknesses[0] as { topic_name: string };
     dynamicMessageEn = `Your latest quiz highlighted ${w.topic_name}. A quick 20-minute review will boost your mastery.`;
     dynamicMessageAr = `أظهر اختبارك الأخير حاجة لمراجعة "${w.topic_name}". جلسة مركزة لمدة 20 دقيقة سترفع مستواك.`;
@@ -1482,71 +1597,30 @@ export function getDashboardSnapshot(userId: number) {
   }
 
   // Compact Smart Quest summary for Home Dashboard (avoids circular imports)
-  const qProfile = db
-    .prepare('SELECT selected_character, total_xp, level, gems, current_world_id, current_stage_id FROM quest_profiles WHERE user_id = ?')
-    .get(userId) as
-    | {
-        selected_character: string;
-        total_xp: number;
-        level: number;
-        gems: number;
-        current_world_id: number;
-        current_stage_id: number;
-      }
-    | undefined;
+  const qProfile = scalars.quest_profile ? (JSON.parse(String(scalars.quest_profile)) as Record<string, unknown>) : undefined;
   const qTotalXp = Number(qProfile?.total_xp || 0);
   const qLevelStats = computeLevelFromXp(qTotalXp);
-  const qLvl = qLevelStats.level;
-  const qRem = qLevelStats.xpIntoLevel;
-  const qNext = qLevelStats.xpNeededForNext;
-  const qCompletedStages = (
-    db.prepare("SELECT COUNT(*) as c FROM quest_stage_progress WHERE user_id = ? AND status = 'completed'").get(userId) as {
-      c: number;
-    }
-  ).c;
-  const qNextMission = db
-    .prepare("SELECT title, mission_kind FROM quest_board_missions WHERE user_id = ? AND status = 'available' ORDER BY id DESC LIMIT 1")
-    .get(userId) as { title: string; mission_kind: string } | undefined;
+  const nextMission = scalars.next_mission ? (JSON.parse(String(scalars.next_mission)) as { title?: string; mission_kind?: string }) : undefined;
 
   const questSummary = {
-    level: qProfile ? qLvl : 1,
+    level: qProfile ? qLevelStats.level : 1,
     totalXp: qTotalXp,
-    xpIntoLevel: qRem,
-    xpNeededForNext: qNext,
+    xpIntoLevel: qLevelStats.xpIntoLevel,
+    xpNeededForNext: qLevelStats.xpNeededForNext,
     gems: Number(qProfile?.gems || 0),
-    selectedCharacter: qProfile?.selected_character || 'explorer',
+    selectedCharacter: (qProfile?.selected_character as string) || 'explorer',
     currentWorldId: Number(qProfile?.current_world_id || 1),
     currentStageId: Number(qProfile?.current_stage_id || 1),
-    completedStages: qCompletedStages,
+    completedStages: Number(scalars.quest_stages || 0),
     totalStages: 12,
-    nextMissionTitle: qNextMission?.title || null,
-    nextMissionKind: qNextMission?.mission_kind || null,
+    nextMissionTitle: nextMission?.title || null,
+    nextMissionKind: nextMission?.mission_kind || null,
   };
 
-  const taskTotalsRow = db
-    .prepare(
-      "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as done FROM tasks WHERE user_id = ? AND task_type != 'break'"
-    )
-    .get(userId) as { total: number; done: number | null };
-
-  const studySessionsMinutesRow = db
-    .prepare('SELECT COALESCE(SUM(duration_minutes), 0) as mins FROM study_sessions WHERE user_id = ?')
-    .get(userId) as { mins: number };
-
-  const quizStatsRow = db
-    .prepare('SELECT COUNT(*) as cnt, COALESCE(AVG(percentage), 0) as avg_pct FROM quiz_attempts WHERE user_id = ?')
-    .get(userId) as { cnt: number; avg_pct: number };
-
-  const flashcardsMasteredRow = db
-    .prepare('SELECT COUNT(*) as cnt FROM flashcards WHERE user_id = ? AND repetitions > 0')
-    .get(userId) as { cnt: number };
-
-  const currentUserRank = leaderboard.find((e) => e.isCurrentUser)?.rank || null;
-
-  const targetTotal = Math.max(100, Number(profile?.target_score_total || 320));
-  const targetGoal = Math.min(targetTotal, Math.max(50, Number(profile?.target_score_goal || 304)));
-  const avgQuizNum = Math.round(Number(quizStatsRow?.avg_pct || 0));
-  const quizCountNum = Number(quizStatsRow?.cnt || 0);
+  const quizCountNum = Number(scalars.quizzes_taken || 0);
+  const avgQuizNum = Math.round(Number(scalars.avg_quiz || 0));
+  const targetTotal = Math.max(100, Number((profile as Record<string, unknown> | undefined)?.target_score_total || 320));
+  const targetGoal = Math.min(targetTotal, Math.max(50, Number((profile as Record<string, unknown> | undefined)?.target_score_goal || 304)));
   const effectivePct =
     quizCountNum > 0 && overallProgress > 0
       ? Math.round(avgQuizNum * 0.65 + overallProgress * 0.35)
@@ -1557,7 +1631,7 @@ export function getDashboardSnapshot(userId: number) {
 
   let nearestExamDaysLeft: number | null = null;
   try {
-    const examsArr = JSON.parse(String(profile?.upcoming_exams_json || '[]')) as Array<{ date?: string }>;
+    const examsArr = JSON.parse(String((profile as Record<string, unknown> | undefined)?.upcoming_exams_json || '[]')) as Array<{ date?: string }>;
     const futureDiffs = examsArr
       .map((ex) => {
         if (!ex?.date) return null;
@@ -1565,32 +1639,33 @@ export function getDashboardSnapshot(userId: number) {
         return diff >= 0 ? diff : null;
       })
       .filter((d): d is number => d !== null);
-    if (futureDiffs.length > 0) {
-      nearestExamDaysLeft = Math.min(...futureDiffs);
-    }
+    if (futureDiffs.length > 0) nearestExamDaysLeft = Math.min(...futureDiffs);
   } catch {
-    // ignore
+    // ignore malformed exam dates
   }
+
+  const currentUserRank = leaderboard.find((e) => e.isCurrentUser)?.rank || null;
+  const activeQuest = first(data.activeQuest);
 
   return {
     user,
-    profile,
+    profile: profile || null,
     stats: {
       weeklyGoalsDone: totalGoalDone,
       weeklyGoalsTarget: totalGoalTarget || 5,
       activeGoal,
-      currentStreak: (streak as { current_streak: number }).current_streak || 0,
-      longestStreak: (streak as { longest_streak: number }).longest_streak || 0,
-      totalPoints,
+      currentStreak: Number(streak.current_streak || 0),
+      longestStreak: Number(streak.longest_streak || 0),
+      totalPoints: Number(scalars.total_points || 0),
       overallProgress,
       materialsCount,
       overdueCount,
-      completedTasksTotal: Number(taskTotalsRow?.done || 0),
-      totalTasksCount: Number(taskTotalsRow?.total || 0),
-      totalStudyMinutes: Number(studySessionsMinutesRow?.mins || 0),
+      completedTasksTotal: Number(scalars.done_tasks || 0),
+      totalTasksCount: Number(scalars.total_tasks || 0),
+      totalStudyMinutes: Number(scalars.study_minutes || 0),
       quizzesTakenCount: quizCountNum,
       avgQuizScore: avgQuizNum,
-      flashcardsMastered: Number(flashcardsMasteredRow?.cnt || 0),
+      flashcardsMastered: Number(scalars.flashcards_mastered || 0),
       currentUserRank,
       projectedScore320,
       targetScoreGoal: targetGoal,
@@ -1598,18 +1673,18 @@ export function getDashboardSnapshot(userId: number) {
       nearestExamDaysLeft,
     },
     materialCounts,
-    recentQuizScores,
+    recentQuizScores: (data.recentQuizScores || []).slice().reverse(),
     leaderboard,
     dynamicMessage: { en: dynamicMessageEn, ar: dynamicMessageAr },
     todayTasks,
     subjects,
-    latestQuizAttempt: latestQuizAttempt || null,
-    activeRecommendations,
-    activeQuest: activeQuest ? { ...activeQuest, missions: questMissions } : null,
+    latestQuizAttempt,
+    activeRecommendations: data.recommendations || [],
+    activeQuest: activeQuest ? { ...activeQuest, missions: data.questMissions || [] } : null,
     questSummary,
-    achievements,
-    notifications,
-    unreadNotifications,
+    achievements: data.achievements || [],
+    notifications: data.notifications || [],
+    unreadNotifications: Number(scalars.unread || 0),
     weaknesses,
   };
 }
